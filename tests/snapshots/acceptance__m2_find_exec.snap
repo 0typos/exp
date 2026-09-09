@@ -1,0 +1,171 @@
+---
+source: tests/acceptance.rs
+description: "find . -name '*.log' -exec rm {} \\;"
+---
+{
+  "input": "find . -name '*.log' -exec rm {} \\;",
+  "spans": [
+    {
+      "start": 0,
+      "end": 4,
+      "text": "find",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 5,
+      "end": 6,
+      "text": ".",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 2
+    },
+    {
+      "start": 7,
+      "end": 12,
+      "text": "-name",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 13,
+      "end": 20,
+      "text": "'*.log'",
+      "kind": "option_arg",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 21,
+      "end": 26,
+      "text": "-exec",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 27,
+      "end": 29,
+      "text": "rm",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 5
+    },
+    {
+      "start": 30,
+      "end": 32,
+      "text": "{}",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 6
+    },
+    {
+      "start": 33,
+      "end": 35,
+      "text": "\\;",
+      "kind": "option_arg",
+      "confidence": "high",
+      "footnote": 4
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "find",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "find - search for files in a directory hierarchy"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "find",
+        "section": "1",
+        "path": "[path]",
+        "zone": "synopsis",
+        "zone_title": "SYNOPSIS",
+        "paragraph": 0,
+        "text": "find [-H] [-L] [-P] [-D debugopts] [-Olevel] [starting-point...] [expression]"
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "find",
+        "section": "1",
+        "path": "[path]",
+        "zone": "other",
+        "zone_title": "EXPRESSION / TESTS",
+        "paragraph": 28,
+        "tag": "-name pattern",
+        "text": "Base of file name (the path with the leading directories removed) matches shell pattern pattern. Because the leading directories of the file names are removed, the pattern should not include a slash, because `-name a/b' will never match anything (and you probably want to use -path instead). An exception to this is when using only a slash as pattern (`-name /'), because that is a valid string for matching the root directory \"/\" (because the base name of \"/\" is \"/\"). A warning is issued if you try to pass a pattern containing a - but not consisting solely of one - slash, unless the environment variable POSIXLY_CORRECT is set or the option -nowarn is used. To ignore a directory and the files under it, use -prune rather than checking every file in the tree; see an example in the description of that action. Braces are not recognised as being special, despite the fact that some shells including Bash imbue braces with a special meaning in shell patterns. The filename matching is performed with the use of the fnmatch(3) library function. Don't forget to enclose the pattern in quotes in order to protect it from expansion by the shell.",
+        "option": {
+          "shorts": [],
+          "longs": [
+            "-name"
+          ],
+          "arg_policy": "required",
+          "arg_name": "pattern"
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "page",
+        "name": "find",
+        "section": "1",
+        "path": "[path]",
+        "zone": "other",
+        "zone_title": "EXPRESSION / ACTIONS",
+        "paragraph": 1,
+        "tag": "-exec command ;",
+        "text": "Execute command; true if 0 status is returned. All following arguments to find are taken to be arguments to the command until an argument consisting of `;' is encountered. The string `{}' is replaced by the current file name being processed everywhere it occurs in the arguments to the command, not just in arguments where it is alone, as in some versions of find. Both of these constructions might need to be escaped (with a `\\') or quoted to protect them from expansion by the shell. See the EXAMPLES section for examples of the use of the -exec option. The specified command is run once for each matched file. The command is executed in the starting directory. There are unavoidable security problems surrounding use of the -exec action; you should use the -execdir option instead.",
+        "option": {
+          "shorts": [],
+          "longs": [
+            "-exec"
+          ],
+          "arg_policy": "required",
+          "arg_name": "command"
+        }
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "rm",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "rm - remove files or directories"
+      }
+    },
+    {
+      "n": 6,
+      "source": {
+        "type": "page",
+        "name": "rm",
+        "section": "1",
+        "path": "[path]",
+        "zone": "synopsis",
+        "zone_title": "SYNOPSIS",
+        "paragraph": 0,
+        "text": "rm [OPTION]... [FILE]..."
+      }
+    }
+  ]
+}

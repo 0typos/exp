@@ -1,0 +1,187 @@
+---
+source: tests/acceptance.rs
+description: rsync -avz --delete src/ dst/
+---
+{
+  "input": "rsync -avz --delete src/ dst/",
+  "spans": [
+    {
+      "start": 0,
+      "end": 5,
+      "text": "rsync",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 6,
+      "end": 8,
+      "text": "-a",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 2
+    },
+    {
+      "start": 8,
+      "end": 9,
+      "text": "v",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 9,
+      "end": 10,
+      "text": "z",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 11,
+      "end": 19,
+      "text": "--delete",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 5
+    },
+    {
+      "start": 20,
+      "end": 24,
+      "text": "src/",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 6
+    },
+    {
+      "start": 25,
+      "end": 29,
+      "text": "dst/",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 6
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "rsync - a fast, versatile, local/remote file-copying tool"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 31,
+        "tag": "--archive, -a",
+        "text": "This is equivalent to -rlptgoD. It is a quick way of saying you want recursion and want to preserve almost everything. Be aware that it does not include preserving ACLs (-A), xattrs (-X), atimes (-U), crtimes (-N), nor the finding and preserving of hardlinks (-H).",
+        "option": {
+          "shorts": [
+            "-a"
+          ],
+          "longs": [
+            "--archive"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 6,
+        "tag": "--verbose, -v",
+        "text": "This option increases the amount of information you are given during the transfer. By default, rsync works silently. A single -v will give you information about what files are being transferred and a brief summary at the end. Two -v options will give you information on what files are being skipped and slightly more information at the end. More than two -v options should only be used if you are debugging rsync.",
+        "option": {
+          "shorts": [
+            "-v"
+          ],
+          "longs": [
+            "--verbose"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 361,
+        "tag": "--compress, -z",
+        "text": "With this option, rsync compresses the file data as it is sent to the destination machine, which reduces the amount of data being transmitted -- something that is useful over a slow connection.",
+        "option": {
+          "shorts": [
+            "-z"
+          ],
+          "longs": [
+            "--compress"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 226,
+        "tag": "--delete",
+        "text": "This tells rsync to delete extraneous files from the receiving side (those that don't exist on the sending side), but only for the directories that are being synchronized. You must have asked rsync to send the whole directory (e.g. \"dir\" or \"dir/\"), rather than asking for all the files in a directory via a wildcard (e.g. \"dir/*\"), since the wildcard is expanded by the shell and rsync thus gets a request to transfer individual files, not the files' parent directory. Files that are excluded from the transfer are also excluded from being deleted unless you use the --delete-excluded option or mark the rules as only matching on the sending side (see the include/exclude modifiers in the FILTER RULES section).",
+        "option": {
+          "shorts": [],
+          "longs": [
+            "--delete"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 6,
+      "source": {
+        "type": "page",
+        "name": "rsync",
+        "section": "1",
+        "path": "[path]",
+        "zone": "synopsis",
+        "zone_title": "SYNOPSIS",
+        "paragraph": 0,
+        "text": "Local:\nrsync [OPTION...] SRC... [DEST]\nAccess via remote shell:\nPull:\nrsync [OPTION...] [USER@]HOST:SRC... [DEST]\nPush:\nrsync [OPTION...] SRC... [USER@]HOST:DEST\nAccess via rsync daemon:\nPull:\nrsync [OPTION...] [USER@]HOST::SRC... [DEST]\nrsync [OPTION...] rsync://[USER@]HOST[:PORT]/SRC... [DEST]\nPush:\nrsync [OPTION...] SRC... [USER@]HOST::DEST\nrsync [OPTION...] SRC... rsync://[USER@]HOST[:PORT]/DEST"
+      }
+    }
+  ]
+}

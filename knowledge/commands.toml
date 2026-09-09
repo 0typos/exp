@@ -1,0 +1,127 @@
+# Special-case knowledge for the matcher. Everything here is data: which
+# commands wrap other commands, how subcommands route to pages, and the
+# non-getopt grammars. Users override per command in
+# $XDG_CONFIG_HOME/exsh/commands.toml (same format; a user entry for a
+# command replaces the shipped entry for that command).
+
+# ---- wrappers: the first operand starts a new command ----------------
+
+[commands.sudo]
+wraps = true
+
+[commands.doas]
+wraps = true
+
+[commands.env]
+wraps = true
+skip_assignments = true
+
+[commands.xargs]
+wraps = true
+
+[commands.nice]
+wraps = true
+
+[commands.nohup]
+wraps = true
+
+[commands.timeout]
+wraps = true
+operands_before_command = 1
+
+[commands.strace]
+wraps = true
+
+[commands.ltrace]
+wraps = true
+
+[commands.watch]
+wraps = true
+
+[commands.time]
+wraps = true
+
+[commands.chroot]
+wraps = true
+operands_before_command = 1
+
+[commands.ionice]
+wraps = true
+
+[commands.stdbuf]
+wraps = true
+
+[commands.setsid]
+wraps = true
+
+[commands.unbuffer]
+wraps = true
+
+[commands.caffeinate]
+wraps = true
+
+[commands.flock]
+wraps = true
+operands_before_command = 1
+
+# ---- find: -exec and friends take a command up to a terminator ---------
+
+[commands.find]
+exec_options = ["-exec", "-execdir", "-ok", "-okdir"]
+exec_terminators = [";", "+"]
+
+# ---- subcommand routing ---------------------------------------------
+
+[commands.git]
+subcommand_page = "git-{sub}"
+
+[commands.docker]
+subcommand_page = "docker-{sub}"
+
+[commands.podman]
+subcommand_page = "podman-{sub}"
+
+[commands.systemctl]
+subcommand_zone = "commands"
+
+[commands.journalctl]
+subcommand_zone = "commands"
+
+[commands.ip]
+subcommand_page = "ip-{sub}"
+
+# ---- non-getopt grammars ---------------------------------------------
+
+[commands.tar]
+legacy_bundle = true
+
+[commands.ps]
+bare_shorts = true
+
+[commands.chmod]
+operand_patterns = [
+  { regex = '^[ugoa]*[-+=][rwxXstugo]*(,[ugoa]*[-+=][rwxXstugo]*)*$', zone = "description", contains = "symbolic mode", label = "symbolic mode" },
+  { regex = '^[0-7]{3,4}$', zone = "description", contains = "octal number", label = "octal mode" },
+]
+
+[commands.chown]
+operand_patterns = [
+  { regex = '^[^:]+(:[^:]*)?$', zone = "description", contains = "OWNER", label = "owner spec" },
+]
+
+# ---- shell builtins ---------------------------------------------------
+# A command with no page of its own is looked up as a tagged paragraph in
+# this zone of this page (`cd`, `export`, `source` in bash(1)).
+
+[builtins]
+page = "bash"
+zone = "commands"
+
+# ---- arity overrides where the page text is ambiguous ----------------
+# `option` is any documented spelling; the override applies to the whole
+# paragraph. None are needed for the shipped fixture set; the form is:
+#
+# [[overrides]]
+# command = "tool"
+# option = "-x"
+# arg_policy = "required"   # none | required | optional

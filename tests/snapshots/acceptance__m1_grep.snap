@@ -1,0 +1,155 @@
+---
+source: tests/acceptance.rs
+description: "grep -rn --include='*.rs' foo ."
+---
+{
+  "input": "grep -rn --include='*.rs' foo .",
+  "spans": [
+    {
+      "start": 0,
+      "end": 4,
+      "text": "grep",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 5,
+      "end": 7,
+      "text": "-r",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 2
+    },
+    {
+      "start": 7,
+      "end": 8,
+      "text": "n",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 9,
+      "end": 25,
+      "text": "--include='*.rs'",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 26,
+      "end": 29,
+      "text": "foo",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 5
+    },
+    {
+      "start": 30,
+      "end": 31,
+      "text": ".",
+      "kind": "operand",
+      "confidence": "low",
+      "footnote": 5
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "grep",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "grep - print lines that match patterns"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "grep",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / File and Directory Selection",
+        "paragraph": 14,
+        "tag": "-r, --recursive",
+        "text": "Read all files under each directory, recursively, following symbolic links only if they are on the command line. Note that if no file operand is given, grep searches the working directory. This is equivalent to the -d recurse option.",
+        "option": {
+          "shorts": [
+            "-r"
+          ],
+          "longs": [
+            "--recursive"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "grep",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / Output Line Prefix Control",
+        "paragraph": 4,
+        "tag": "-n, --line-number",
+        "text": "Prefix each line of output with the 1-based line number within its input file.",
+        "option": {
+          "shorts": [
+            "-n"
+          ],
+          "longs": [
+            "--line-number"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "page",
+        "name": "grep",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / File and Directory Selection",
+        "paragraph": 13,
+        "tag": "--include=GLOB",
+        "text": "Search only files whose base name matches GLOB (using wildcard matching as described under --exclude). If contradictory --include and --exclude options are given, the last matching one wins. If no --include or --exclude options match, a file is included unless the first such option is --include.",
+        "option": {
+          "shorts": [],
+          "longs": [
+            "--include"
+          ],
+          "arg_policy": "required",
+          "arg_name": "GLOB"
+        }
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "grep",
+        "section": "1",
+        "path": "[path]",
+        "zone": "synopsis",
+        "zone_title": "SYNOPSIS",
+        "paragraph": 0,
+        "text": "grep [OPTION]... PATTERNS [FILE]...\ngrep [OPTION]... -e PATTERNS ... [FILE]...\ngrep [OPTION]... -f PATTERN_FILE ... [FILE]..."
+      }
+    }
+  ]
+}

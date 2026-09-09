@@ -1,0 +1,176 @@
+---
+source: tests/acceptance.rs
+description: git log --oneline | head -n 5 > out.txt
+---
+{
+  "input": "git log --oneline | head -n 5 > out.txt",
+  "spans": [
+    {
+      "start": 0,
+      "end": 3,
+      "text": "git",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 4,
+      "end": 7,
+      "text": "log",
+      "kind": "subcommand",
+      "confidence": "high",
+      "footnote": 2
+    },
+    {
+      "start": 8,
+      "end": 17,
+      "text": "--oneline",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 18,
+      "end": 19,
+      "text": "|",
+      "kind": "shell",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 20,
+      "end": 24,
+      "text": "head",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 5
+    },
+    {
+      "start": 25,
+      "end": 27,
+      "text": "-n",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 6
+    },
+    {
+      "start": 28,
+      "end": 29,
+      "text": "5",
+      "kind": "option_arg",
+      "confidence": "high",
+      "footnote": 6
+    },
+    {
+      "start": 30,
+      "end": 39,
+      "text": "> out.txt",
+      "kind": "shell",
+      "confidence": "high",
+      "footnote": 7
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "git",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "git - the stupid content tracker"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "git-log",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "git-log - Show commit logs"
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "git-log",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / Commit Formatting",
+        "paragraph": 3,
+        "tag": "--oneline",
+        "text": "This is a shorthand for --pretty=oneline --abbrev-commit used together.",
+        "option": {
+          "shorts": [],
+          "longs": [
+            "--oneline"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "shell",
+        "construct": "pipe",
+        "text": "A pipe: the standard output of the command on the left becomes the standard input of the command on the right."
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "head",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "head - output the first part of files"
+      }
+    },
+    {
+      "n": 6,
+      "source": {
+        "type": "page",
+        "name": "head",
+        "section": "1",
+        "path": "[path]",
+        "zone": "description",
+        "zone_title": "DESCRIPTION",
+        "paragraph": 4,
+        "tag": "-n, --lines=[-]NUM",
+        "text": "print the first NUM lines instead of the first 10; with the leading '-', print all but the last NUM lines of each file",
+        "option": {
+          "shorts": [
+            "-n"
+          ],
+          "longs": [
+            "--lines"
+          ],
+          "arg_policy": "required",
+          "arg_name": "[-]NUM"
+        }
+      }
+    },
+    {
+      "n": 7,
+      "source": {
+        "type": "shell",
+        "construct": "redirect_out",
+        "text": "Redirect standard output to a file, creating it or truncating it to zero length first."
+      }
+    }
+  ]
+}

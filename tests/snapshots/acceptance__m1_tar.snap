@@ -1,0 +1,171 @@
+---
+source: tests/acceptance.rs
+description: tar -xzvf a.tgz
+---
+{
+  "input": "tar -xzvf a.tgz",
+  "spans": [
+    {
+      "start": 0,
+      "end": 3,
+      "text": "tar",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 4,
+      "end": 6,
+      "text": "-x",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 2
+    },
+    {
+      "start": 6,
+      "end": 7,
+      "text": "z",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 7,
+      "end": 8,
+      "text": "v",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 8,
+      "end": 9,
+      "text": "f",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 5
+    },
+    {
+      "start": 10,
+      "end": 15,
+      "text": "a.tgz",
+      "kind": "option_arg",
+      "confidence": "high",
+      "footnote": 5
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "tar",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "tar - an archiving utility"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "tar",
+        "section": "1",
+        "path": "[path]",
+        "zone": "description",
+        "zone_title": "DESCRIPTION / Operation mode",
+        "paragraph": 9,
+        "tag": "-x, --extract, --get",
+        "text": "Extract files from an archive. Arguments are optional. When given, they specify names of the archive members to be extracted.",
+        "option": {
+          "shorts": [
+            "-x"
+          ],
+          "longs": [
+            "--extract",
+            "--get"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "tar",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / Compression options",
+        "paragraph": 8,
+        "tag": "-z, --gzip, --gunzip, --ungzip",
+        "text": "Filter the archive through gzip(1).",
+        "option": {
+          "shorts": [
+            "-z"
+          ],
+          "longs": [
+            "--gzip",
+            "--gunzip",
+            "--ungzip"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "page",
+        "name": "tar",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / Informative output",
+        "paragraph": 14,
+        "tag": "-v, --verbose",
+        "text": "Verbosely list files processed. Each instance of this option on the command line increases the verbosity level by one. The maximum verbosity level is 3. For a detailed discussion of how various verbosity levels affect tar's output, please refer to GNU Tar Manual, subsection 2.5.2 \"The '--verbose' Option\".",
+        "option": {
+          "shorts": [
+            "-v"
+          ],
+          "longs": [
+            "--verbose"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "tar",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS / Device selection and switching",
+        "paragraph": 0,
+        "tag": "-f, --file=ARCHIVE",
+        "text": "Use archive file or device ARCHIVE. If this option is not given, tar will first examine the environment variable `TAPE'. If it is set, its value will be used as the archive name. Otherwise, tar will assume the compiled-in default. The default value can be inspected either using the --show-defaults option, or at the end of the tar --help output. An archive name that has a colon in it specifies a file or device on a remote machine. The part before the colon is taken as the machine name or IP address, and the part after it as the file or device pathname, e.g.:\n--file=remotehost:/dev/sr0\nAn optional username can be prefixed to the hostname, placing a @ sign between them. By default, the remote host is accessed via the rsh(1) command. Nowadays it is common to use ssh(1) instead. You can do so by giving the following command line option:\n--rsh-command=/usr/bin/ssh\nThe remote machine should have the rmt(8) command installed. If its pathname does not match tar's default, you can inform tar about the correct pathname using the --rmt-command option.",
+        "option": {
+          "shorts": [
+            "-f"
+          ],
+          "longs": [
+            "--file"
+          ],
+          "arg_policy": "required",
+          "arg_name": "ARCHIVE"
+        }
+      }
+    }
+  ]
+}

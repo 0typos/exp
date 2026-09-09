@@ -1,0 +1,154 @@
+---
+source: tests/acceptance.rs
+description: sudo xargs -0 rm -f < list.txt
+---
+{
+  "input": "sudo xargs -0 rm -f < list.txt",
+  "spans": [
+    {
+      "start": 0,
+      "end": 4,
+      "text": "sudo",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 1
+    },
+    {
+      "start": 5,
+      "end": 10,
+      "text": "xargs",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 2
+    },
+    {
+      "start": 11,
+      "end": 13,
+      "text": "-0",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 3
+    },
+    {
+      "start": 14,
+      "end": 16,
+      "text": "rm",
+      "kind": "command",
+      "confidence": "high",
+      "footnote": 4
+    },
+    {
+      "start": 17,
+      "end": 19,
+      "text": "-f",
+      "kind": "option",
+      "confidence": "high",
+      "footnote": 5
+    },
+    {
+      "start": 20,
+      "end": 30,
+      "text": "< list.txt",
+      "kind": "shell",
+      "confidence": "high",
+      "footnote": 6
+    }
+  ],
+  "footnotes": [
+    {
+      "n": 1,
+      "source": {
+        "type": "page",
+        "name": "sudo",
+        "section": "8",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "sudo, sudoedit - execute a command as another user"
+      }
+    },
+    {
+      "n": 2,
+      "source": {
+        "type": "page",
+        "name": "xargs",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "xargs - build and execute command lines from standard input"
+      }
+    },
+    {
+      "n": 3,
+      "source": {
+        "type": "page",
+        "name": "xargs",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 0,
+        "tag": "-0, --null",
+        "text": "Input items are terminated by a null character instead of by whitespace, and the quotes and backslash are not special (every character is taken literally). Disables the end-of-file string, which is treated like any other argument. Useful when input items might contain white space, quote marks, or backslashes. The GNU find -print0 option produces input suitable for this mode.",
+        "option": {
+          "shorts": [
+            "-0"
+          ],
+          "longs": [
+            "--null"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 4,
+      "source": {
+        "type": "page",
+        "name": "rm",
+        "section": "1",
+        "path": "[path]",
+        "zone": "name",
+        "zone_title": "NAME",
+        "paragraph": 0,
+        "text": "rm - remove files or directories"
+      }
+    },
+    {
+      "n": 5,
+      "source": {
+        "type": "page",
+        "name": "rm",
+        "section": "1",
+        "path": "[path]",
+        "zone": "options",
+        "zone_title": "OPTIONS",
+        "paragraph": 1,
+        "tag": "-f, --force",
+        "text": "ignore nonexistent files and arguments, never prompt",
+        "option": {
+          "shorts": [
+            "-f"
+          ],
+          "longs": [
+            "--force"
+          ],
+          "arg_policy": "none",
+          "arg_name": null
+        }
+      }
+    },
+    {
+      "n": 6,
+      "source": {
+        "type": "shell",
+        "construct": "redirect_in",
+        "text": "Redirect standard input to read from a file instead of the terminal."
+      }
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+# Golden corpus, frozen 2026-09-08. Provenance: every triple was checked
+# by hand against the fixture page text. The planned comparison against
+# explainshell.com could not be done from the build environment (the site
+# answers 403 behind a bot challenge); entries follow explainshell's known
+# conventions instead (per-letter short groups, operands to the SYNOPSIS,
+# wrapped commands explained from their own pages). Re-verify against the
+# site when reachable and note any deliberate difference here.
+#
+# Format:
+#   > <command line>
+#   <span text>\t<page(sec) | shell | unknown>\t<zone title | construct>\t<option spelling | first tag word | ->
+# A `-` option means "any paragraph in that zone". Fields are TAB separated.
+
+> tar -xzvf a.tgz
+tar	tar(1)	NAME	-
+-x	tar(1)	DESCRIPTION / Operation mode	-x
+z	tar(1)	OPTIONS / Compression options	-z
+v	tar(1)	OPTIONS / Informative output	-v
+f	tar(1)	OPTIONS / Device selection and switching	-f
+a.tgz	tar(1)	OPTIONS / Device selection and switching	-f
+
+> tar xzvf a.tgz
+x	tar(1)	DESCRIPTION / Operation mode	-x
+f	tar(1)	OPTIONS / Device selection and switching	--file
+a.tgz	tar(1)	OPTIONS / Device selection and switching	--file
+
+> tar --extract --file=a.tgz -C /tmp
+--extract	tar(1)	DESCRIPTION / Operation mode	--extract
+--file=a.tgz	tar(1)	OPTIONS / Device selection and switching	--file
+-C	tar(1)	OPTIONS / Local file selection	-C
+/tmp	tar(1)	OPTIONS / Local file selection	--directory
+
+> rsync -avz --delete src/ dst/
+-a	rsync(1)	OPTIONS	--archive
+v	rsync(1)	OPTIONS	-v
+z	rsync(1)	OPTIONS	--compress
+--delete	rsync(1)	OPTIONS	--delete
+src/	rsync(1)	SYNOPSIS	-
+
+> grep -rn --include='*.rs' foo .
+-r	grep(1)	OPTIONS / File and Directory Selection	--recursive
+n	grep(1)	OPTIONS / Output Line Prefix Control	-n
+--include='*.rs'	grep(1)	OPTIONS / File and Directory Selection	--include
+foo	grep(1)	SYNOPSIS	-
+
+> grep -e foo -e bar --colour=never file
+-e	grep(1)	OPTIONS / Matching Control	-e
+foo	grep(1)	OPTIONS / Matching Control	--regexp
+--colour=never	grep(1)	OPTIONS / General Output Control	--color
+
+> find . -name '*.log' -exec rm {} \;
+-name	find(1)	EXPRESSION / TESTS	-name
+'*.log'	find(1)	EXPRESSION / TESTS	-name
+-exec	find(1)	EXPRESSION / ACTIONS	-exec
+\;	find(1)	EXPRESSION / ACTIONS	-exec
+rm	rm(1)	NAME	-
+
+> find /var -type f -mtime +7 -print0 | xargs -0 rm -f
+-type	find(1)	EXPRESSION / TESTS	-type
+f	find(1)	EXPRESSION / TESTS	-type
+-mtime	find(1)	EXPRESSION / TESTS	-mtime
+-print0	find(1)	EXPRESSION / ACTIONS	-print0
+|	shell	pipe	-
+-0	xargs(1)	OPTIONS	--null
+-f	rm(1)	OPTIONS	--force
+
+> sudo xargs -0 rm -f < list.txt
+sudo	sudo(8)	NAME	-
+xargs	xargs(1)	NAME	-
+rm	rm(1)	NAME	-
+-f	rm(1)	OPTIONS	-f
+< list.txt	shell	redirect_in	-
+
+> sudo -u postgres -i
+-u	sudo(8)	DESCRIPTION	--user
+postgres	sudo(8)	DESCRIPTION	-u
+-i	sudo(8)	DESCRIPTION	--login
+
+> git log --oneline | head -n 5 > out.txt
+git	git(1)	NAME	-
+log	git-log(1)	NAME	-
+--oneline	git-log(1)	OPTIONS / Commit Formatting	--oneline
+head	head(1)	NAME	-
+-n	head(1)	DESCRIPTION	--lines
+5	head(1)	DESCRIPTION	--lines
+> out.txt	shell	redirect_out	-
+
+> git -C /repo commit -m 'fix: thing' --amend
+-C	git(1)	OPTIONS	-C
+commit	git-commit(1)	NAME	-
+-m	git-commit(1)	OPTIONS	--message
+'fix: thing'	git-commit(1)	OPTIONS	--message
+--amend	git-commit(1)	OPTIONS	--amend
+
+> git push --force-with-lease origin HEAD
+push	git-push(1)	NAME	-
+--force-with-lease	git-push(1)	OPTIONS	--force-with-lease
+
+> dd if=/dev/zero of=out.img bs=4M count=10 status=progress
+if=/dev/zero	dd(1)	DESCRIPTION	if=
+bs=4M	dd(1)	DESCRIPTION	bs=
+status=progress	dd(1)	DESCRIPTION	status=
+
+> ps aux
+a	ps(1)	SIMPLE PROCESS SELECTION	a
+u	ps(1)	OUTPUT FORMAT CONTROL	u
+x	ps(1)	SIMPLE PROCESS SELECTION	x
+
+> ps -ef --forest
+-e	ps(1)	SIMPLE PROCESS SELECTION	-e
+f	ps(1)	OUTPUT FORMAT CONTROL	-f
+--forest	ps(1)	OUTPUT MODIFIERS	--forest
+
+> chmod -R u+x,go-w dir
+-R	chmod(1)	OPTIONS	--recursive
+u+x,go-w	chmod(1)	DESCRIPTION	-
+
+> chmod 0644 file
+0644	chmod(1)	DESCRIPTION	-
+
+> ssh -p 2222 -o StrictHostKeyChecking=no -L 8080:localhost:80 user@host
+-p	ssh(1)	DESCRIPTION	-p
+2222	ssh(1)	DESCRIPTION	-p
+-o	ssh(1)	DESCRIPTION	-o
+StrictHostKeyChecking=no	ssh(1)	DESCRIPTION	-o
+-L	ssh(1)	DESCRIPTION	-L
+8080:localhost:80	ssh(1)	DESCRIPTION	-L
+
+> systemctl restart --now nginx.service
+restart	systemctl(1)	COMMANDS / Unit Commands (Introspection and Modification)	restart
+--now	systemctl(1)	OPTIONS	--now
+
+> env FOO=bar timeout 5s nice -n 10 ls -la
+FOO=bar	shell	assignment	-
+timeout	timeout(1)	NAME	-
+nice	nice(1)	NAME	-
+-n	nice(1)	DESCRIPTION	--adjustment
+ls	ls(1)	NAME	-
+-l	ls(1)	DESCRIPTION	-l
+a	ls(1)	DESCRIPTION	--all
+
+> ls --col=always -- -weird-file
+--col=always	ls(1)	DESCRIPTION	--color
+--	shell	end_of_options	-
+
+> cat - < in.txt && echo done || echo failed; ls &
+-	shell	stdin	-
+&&	shell	and	-
+||	shell	or	-
+;	shell	semicolon	-
+&	shell	background	-
+
+> sort -k2,2n -t: /etc/passwd 2>/dev/null
+-k	sort(1)	DESCRIPTION	--key
+2,2n	sort(1)	DESCRIPTION	--key
+-t	sort(1)	DESCRIPTION	--field-separator
+2>/dev/null	shell	redirect_err	-
+
+> for f in *.log; do head -n1 "$f"; done
+for	shell	keyword	-
+*.log	shell	glob	-
+$f	shell	variable	-
+done	shell	keyword	-
+
+> echo $(ls -a) `date`
+$(ls -a)	shell	command_substitution	-
+`date`	shell	backtick	-
+-a	ls(1)	DESCRIPTION	--all
+date	unknown	-	-
+
+> ambig -n 5 -v file
+-n	ambig(1)	OPTIONS	--count
+5	ambig(1)	OPTIONS	--count
+-v	ambig(1)	OPTIONS	--verbose
+file	ambig(1)	SYNOPSIS	-
+
+> cd -P /tmp && export FOO=1 && source ~/.bashrc
+cd	bash(1)	SHELL BUILTIN COMMANDS	cd
+-P	bash(1)	SHELL BUILTIN COMMANDS	cd
+export	bash(1)	SHELL BUILTIN COMMANDS	export
+FOO=1	bash(1)	SHELL BUILTIN COMMANDS	export
+source	bash(1)	SHELL BUILTIN COMMANDS	.
