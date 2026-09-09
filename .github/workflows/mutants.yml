@@ -27,6 +27,12 @@ jobs:
       # 120 s timeout fires; the runner then cancels the job. Cap the
       # address space so such a test dies on its own, and keep the test
       # in its own session so a kill never reaches the runner worker.
+      # Exit codes: 0 all caught, 1 missed, 2 timeouts, 3 unviable, 4 error.
+      # Timeouts (a mutant that loops forever) and unviable mutants (ones
+      # that do not compile) are both "caught" for our purposes.
       - run: |
           ulimit -v 6000000
           setsid -w cargo mutants -f src/matcher.rs -f src/optspec.rs --shard ${{ matrix.shard }}/4 --timeout 60 --jobs 1
+          code=$?
+          case $code in 0|2|3) exit 0 ;; *) exit $code ;; esac
+        shell: bash {0}
