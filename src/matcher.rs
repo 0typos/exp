@@ -1259,6 +1259,232 @@ mod tests {
         );
     }
 
+    fn simple_page(options: &[&str]) -> Page {
+        Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(
+                    ZoneKind::Synopsis,
+                    "SYNOPSIS",
+                    vec![prose("t [OPTION]... FILE")],
+                ),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    options.iter().map(|o| opt(o, ArgPolicy::None)).collect(),
+                ),
+            ],
+        }
+    }
+
+    fn no_duplicate_spans(r: &MatchResult) {
+        let mut spans: Vec<Span> = r.matches.iter().map(|m| m.span).collect();
+        spans.sort();
+        spans.dedup();
+        assert_eq!(
+            spans.len(),
+            r.matches.len(),
+            "every span is matched once: {:?}",
+            r.matches
+        );
+    }
+
+    #[test]
+    fn operand_patterns_apply_only_when_the_regex_matches() {
+        let page = Page {
+            name: "chmod".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(
+                    ZoneKind::Synopsis,
+                    "SYNOPSIS",
+                    vec![prose("chmod MODE FILE")],
+                ),
+                zone(
+                    ZoneKind::Description,
+                    "DESCRIPTION",
+                    vec![prose("an octal number is a mode")],
+                ),
+            ],
+        };
+        let toml = "[commands.chmod]\noperand_patterns = [{ regex = '^[0-7]{3,4}$', zone = \"description\", contains = \"octal\", label = \"mode\" }]\n";
+        let r = run_with(&page, "chmod", "0644 file", toml);
+        assert_eq!(
+            r.matches
+                .iter()
+                .map(|m| (m.confidence, zone_of(m)))
+                .collect::<Vec<_>>(),
+            vec![(Confidence::Medium, 1), (Confidence::Low, 0)],
+            "0644 matches the pattern, file does not"
+        );
+    }
+
+    #[test]
+    fn required_long_option_at_the_end_takes_nothing_and_never_repeats_a_word() {
+        let page = simple_page(&["-a", "--file=FILE"]);
+        let r = run(&page, "t", "--file");
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Option]
+        );
+        let r = run(&page, "t", "-a --file x y");
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![
+                MatchKind::Option,
+                MatchKind::Option,
+                MatchKind::OptionArg,
+                MatchKind::Operand
+            ]
+        );
+        no_duplicate_spans(&r);
+    }
+
+    #[test]
+    fn inline_values_yield_exact_key_spans_only_for_unquoted_words() {
+        let page = simple_page(&["-o option", "--opt=KEY"]);
+        let toml = "[commands.t]\narg_lookups = [{ option = \"--opt\", page = \"cfg\" }, { option = \"-o\", page = \"cfg\" }]\n";
+        let input = "--opt=Port=22 -oUser=me";
+        let r = run_with(&page, "t", input, toml);
+        let keys: Vec<&str> = r
+            .key_lookups
+            .iter()
+            .map(|k| &input[k.span.start..k.span.end])
+            .collect();
+        assert_eq!(keys, ["Port", "User"]);
+        let input = "--opt Port=22 -o User=me";
+        let r = run_with(&page, "t", input, toml);
+        let keys: Vec<&str> = r
+            .key_lookups
+            .iter()
+            .map(|k| &input[k.span.start..k.span.end])
+            .collect();
+        assert_eq!(
+            keys,
+            ["Port", "User"],
+            "separate-word arguments are looked up, not the option word"
+        );
+        assert_eq!(r.key_lookups[1].key, "User");
+        // The same words quoted: byte offsets would be wrong, so no lookups.
+        let quoted = "'--opt=Port=22' '-oUser=me'";
+        let args = vec![
+            Word {
+                value: "--opt=Port=22".into(),
+                span: Span { start: 0, end: 15 },
+                glob: false,
+                expansion: false,
+            },
+            Word {
+                value: "-oUser=me".into(),
+                span: Span { start: 16, end: 27 },
+                glob: false,
+                expansion: false,
+            },
+        ];
+        let knowledge = Knowledge::from_toml(toml, "").expect("knowledge");
+        let r = match_args(quoted, &page, "t", &args, &knowledge, &[]);
+        assert!(r.key_lookups.is_empty(), "quoted words get no key spans");
+        assert_eq!(
+            r.matches.len(),
+            3,
+            "the option, and -o with its attached value"
+        );
+        assert!(
+            r.matches
+                .iter()
+                .all(|m| m.span == args[0].span || m.span == args[1].span),
+            "quoted words keep whole-word spans"
+        );
+    }
+
+    #[test]
+    fn short_groups_split_spans_only_for_plain_ascii_words() {
+        let page = simple_page(&["-a", "-f FILE"]);
+        let input = "-fARCH -afARCH -f";
+        let r = run(&page, "t", input);
+        let texts: Vec<(&str, MatchKind)> = r
+            .matches
+            .iter()
+            .map(|m| (&input[m.span.start..m.span.end], m.kind))
+            .collect();
+        assert_eq!(
+            texts,
+            vec![
+                ("-f", MatchKind::Option),
+                ("ARCH", MatchKind::OptionArg),
+                ("-a", MatchKind::Option),
+                ("f", MatchKind::Option),
+                ("ARCH", MatchKind::OptionArg),
+                ("-f", MatchKind::Option)
+            ],
+            "attached value is its own span wherever the letter sits; a trailing -f takes nothing"
+        );
+        let input = "-a\u{e9}";
+        let r = run(&page, "t", input);
+        let word = Span {
+            start: 0,
+            end: input.len(),
+        };
+        assert!(
+            r.matches.iter().all(|m| m.span == word),
+            "non-ASCII words keep whole-word spans: {:?}",
+            r.matches
+        );
+    }
+
+    #[test]
+    fn bare_groups_keep_whole_word_spans_when_quoted() {
+        let tagged = |t: &str| Paragraph {
+            tag: Some(t.into()),
+            text: t.into(),
+            option: None,
+        };
+        let page = Page {
+            name: "ps".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Other,
+                "SELECTION",
+                vec![tagged("a"), tagged("u")],
+            )],
+        };
+        let toml = "[commands.ps]\nbare_shorts = true\n";
+        let knowledge = Knowledge::from_toml(toml, "").expect("knowledge");
+        let input = "'au'";
+        let args = vec![Word {
+            value: "au".into(),
+            span: Span { start: 0, end: 4 },
+            glob: false,
+            expansion: false,
+        }];
+        let r = match_args(input, &page, "ps", &args, &knowledge, &[]);
+        assert_eq!(r.matches.len(), 2);
+        assert!(r.matches.iter().all(|m| m.span == args[0].span));
+        let r = run_with(&page, "ps", "au", toml);
+        assert_eq!(
+            r.matches.iter().map(|m| m.span).collect::<Vec<_>>(),
+            vec![Span { start: 0, end: 1 }, Span { start: 1, end: 2 }]
+        );
+    }
+
+    #[test]
+    fn assignments_need_an_identifier_before_the_equals_sign() {
+        let page = simple_page(&["-i"]);
+        let toml = "[commands.env]\nwraps = true\nskip_assignments = true\n";
+        let r = run_with(&page, "env", "FOO=1 _b2=x 1a=y cmd", toml);
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Assignment, MatchKind::Assignment],
+            "1a=y is not an assignment, so the wrapped command starts there"
+        );
+        assert_eq!(r.wrapped_at, Some(2));
+        for bad in ["=x cmd", "A-B=x cmd", "A.b=x cmd"] {
+            let r = run_with(&page, "env", bad, toml);
+            assert_eq!(r.wrapped_at, Some(0), "{bad:?} starts the command");
+        }
+    }
+
     #[test]
     fn wrapper_consumes_its_own_operands_before_the_command_starts() {
         let page = Page {
