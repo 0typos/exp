@@ -394,11 +394,13 @@ impl Matcher<'_> {
                     i = self.exec_option(args, i);
                     continue;
                 }
-                if v.starts_with("--") && v.len() > 2 {
+                // `--` and `-` were handled above, so any remaining word
+                // starting with a dash has an option name after it.
+                if v.starts_with("--") {
                     i = self.long_option(args, i);
                     continue;
                 }
-                if v.starts_with('-') && v.len() > 1 {
+                if v.starts_with('-') {
                     if self.whole_word_option(v).is_some() {
                         i = self.long_option(args, i);
                     } else {
@@ -406,7 +408,8 @@ impl Matcher<'_> {
                     }
                     continue;
                 }
-                if v.starts_with('+') && v.len() > 1 && self.idx.longs.contains_key(v) {
+                // `+x` style options (documented with a plus) are in `longs`.
+                if self.idx.longs.contains_key(v) {
                     i = self.long_option(args, i);
                     continue;
                 }

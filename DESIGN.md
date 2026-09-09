@@ -181,11 +181,10 @@ so a changed completion file needs no cache invalidation.
 ## Mutation testing
 
 `cargo mutants -f src/matcher.rs -f src/optspec.rs` is the full-tier
-check that the matcher tests bite. Known equivalent mutants that survive
-by construction: the `len() > 2` / `len() > 1` guards on `--x` and `-x`
-words, and the `+x` guard, because `--`, `-`, and a lone `+` are handled
-(or fall through to the same result) before those comparisons run. Any
-other survivor is a missing test.
+check that the matcher tests bite, and CI runs it on main. The guards
+that once produced equivalent mutants (`len() > 2` after `--` was
+already handled, and so on) were removed rather than excluded, so a
+surviving mutant is a missing test, full stop.
 
 ## Extraction health, measured
 
