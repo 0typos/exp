@@ -1,4 +1,4 @@
-//! exsh: explain a shell command line from locally installed man pages.
+//! exp: explain a shell command line from locally installed man pages.
 
 pub mod explain;
 pub mod fish;

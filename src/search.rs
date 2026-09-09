@@ -1,4 +1,4 @@
-//! `exsh search`: query the indexed corpus by FTS5, regex, or fuzzy match.
+//! `exp search`: query the indexed corpus by FTS5, regex, or fuzzy match.
 
 use anstyle::{AnsiColor, Color, Style};
 use clap::Args;

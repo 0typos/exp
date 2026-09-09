@@ -1,6 +1,6 @@
 //! Declarative special cases: wrapper commands, subcommand routing,
 //! non-getopt grammars, arity overrides, and shell construct text.
-//! Shipped TOML is embedded; user files under `$XDG_CONFIG_HOME/exsh/`
+//! Shipped TOML is embedded; user files under `$XDG_CONFIG_HOME/exp/`
 //! override per command.
 
 use std::collections::HashMap;
@@ -154,7 +154,7 @@ impl Knowledge {
         Self::build(commands, shell)
     }
 
-    /// Shipped knowledge with user overrides from `$XDG_CONFIG_HOME/exsh/`.
+    /// Shipped knowledge with user overrides from `$XDG_CONFIG_HOME/exp/`.
     pub fn load() -> Result<Self, KnowledgeError> {
         let mut commands: CommandsFile = parse(COMMANDS_TOML, "<builtin>/commands.toml")?;
         let mut shell: ShellFile = parse(SHELL_TOML, "<builtin>/shell.toml")?;
@@ -254,7 +254,7 @@ pub fn config_dir() -> PathBuf {
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("exsh")
+        .join("exp")
 }
 
 #[cfg(test)]

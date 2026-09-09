@@ -1,4 +1,4 @@
-# exsh
+# exp
 
 Explain a shell command line from the man pages installed on this machine.
 Every token is matched to the paragraph that documents it. No network, no
@@ -6,7 +6,7 @@ model, no bundled database: the answer describes the version of each tool
 you actually have.
 
 ```
-$ exsh 'tar -xzvf a.tgz'
+$ exp 'tar -xzvf a.tgz'
 tar -xzvf a.tgz
 1   2 3 5 5
        4
@@ -40,18 +40,18 @@ gzip is handled in-process.
 ## Usage
 
 ```
-exsh 'git log --oneline | head -n 5 > out.txt'
-exsh -- find . -name '*.log' -exec rm {} \;
-fc -ln -1 | exsh                          # explain the previous command
-exsh --json 'rsync -avz --delete src/ dst/'
-exsh page rsync                           # dump what was extracted from rsync(1)
-exsh index --all --report                 # warm the cache; list pages whose extraction looks incomplete
-exsh search --tool rsync checksum         # search option paragraphs
-exsh search --all --zone any --regex 'delet(e|ion)'
+exp 'git log --oneline | head -n 5 > out.txt'
+exp -- find . -name '*.log' -exec rm {} \;
+fc -ln -1 | exp                          # explain the previous command
+exp --json 'rsync -avz --delete src/ dst/'
+exp page rsync                           # dump what was extracted from rsync(1)
+exp index --all --report                 # warm the cache; list pages whose extraction looks incomplete
+exp search --tool rsync checksum         # search option paragraphs
+exp search --all --zone any --regex 'delet(e|ion)'
 ```
 
 Quoting the whole command line is the reliable form. Unquoted words also
-work, but flags that exsh itself understands (`--json`, `--no-color`)
+work, but flags that exp itself understands (`--json`, `--no-color`)
 must come before the command line or after `--`.
 
 Flags:
@@ -75,7 +75,7 @@ Flags:
    tagged paragraphs. mdoc(7) pages: `.Sh`/`.Ss`, `.Bl -tag` with
    `.It Fl ...` items. Tags are parsed into option specs (short and long
    spellings, argument policy, argument name).
-4. Extracted pages are cached in SQLite (`$XDG_CACHE_HOME/exsh/cache.sqlite`)
+4. Extracted pages are cached in SQLite (`$XDG_CACHE_HOME/exp/cache.sqlite`)
    with an FTS5 index; a page is re-extracted when its mtime or hash changes.
 5. The matcher walks the argument words: grouped shorts, `--opt=val`,
    `--opt val`, `-oVAL`, unique long-option abbreviations, `--`, lone `-`.
@@ -84,7 +84,7 @@ Flags:
    `sudo`/`xargs`/`find -exec`, subcommand routing for `git`/`docker`/
    `systemctl`, legacy `tar xzvf`, BSD `ps aux`, chmod modes, arity
    overrides, where builtins live). Drop a `commands.toml` or `shell.toml`
-   in `$XDG_CONFIG_HOME/exsh/` to override entries per command.
+   in `$XDG_CONFIG_HOME/exp/` to override entries per command.
 7. Option arguments that are lists of keys (`ssh -o StrictHostKeyChecking=no`,
    `mount -o noexec`, `git -c core.fileMode=false`) get a second span per
    key, explained from the page that documents the keys (ssh_config(5),
@@ -99,11 +99,11 @@ See [DESIGN.md](DESIGN.md) for decisions and their reasons.
 
 ## Search
 
-`exsh search` queries whatever has been indexed (explain indexes pages as a
-side effect; `exsh index` does it ahead of time).
+`exp search` queries whatever has been indexed (explain indexes pages as a
+side effect; `exp index` does it ahead of time).
 
 ```
-$ exsh search --tool rsync checksum
+$ exp search --tool rsync checksum
 rsync(1) §OPTIONS  -c, --checksum — --[checksum], -c
 rsync(1) §OPTIONS  --checksum-seed — --[checksum]-seed=NUM
 rsync(1) §OPTIONS — …can be customized by setting the environment variable RSYNC_[checksum]_LIST…
@@ -117,7 +117,7 @@ Match modes: FTS5 (default), `--regex`, `--fuzzy`.
 
 | milestone | state |
 | --- | --- |
-| M0 skeleton, parse, page resolution, `exsh page` | done |
+| M0 skeleton, parse, page resolution, `exp page` | done |
 | M1 extraction (man7 + mdoc7), SQLite cache, single-command matcher | done |
 | M2 full shell grammar, wrapper recursion, subcommand routing | done |
 | M3 ugly-tail golden corpus (dd, legacy tar, ps BSD/GNU, chmod modes, find expressions, ssh -o) | done; `tests/golden/corpus.txt`, checked against page text (explainshell.com was unreachable from the build host, see the corpus header) |

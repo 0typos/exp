@@ -1,5 +1,5 @@
 [package]
-name = "exsh"
+name = "exp"
 version = "0.1.0"
 edition = "2024"
 description = "Local-first explainshell: explain a shell command line from installed man pages"
@@ -7,11 +7,11 @@ license = "MIT"
 rust-version = "1.85"
 
 [lib]
-name = "exsh"
+name = "exp"
 path = "src/lib.rs"
 
 [[bin]]
-name = "exsh"
+name = "exp"
 path = "src/main.rs"
 
 [dependencies]

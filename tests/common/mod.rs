@@ -2,11 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
-use exsh::explain::Explainer;
-use exsh::fish::Completions;
-use exsh::knowledge::Knowledge;
-use exsh::manpath::Resolver;
-use exsh::store::Store;
+use exp::explain::Explainer;
+use exp::fish::Completions;
+use exp::knowledge::Knowledge;
+use exp::manpath::Resolver;
+use exp::store::Store;
 
 pub fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/man")

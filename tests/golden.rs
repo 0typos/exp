@@ -7,7 +7,7 @@
 
 mod common;
 
-use exsh::explain::{Explanation, Source};
+use exp::explain::{Explanation, Source};
 
 struct Expect {
     span: String,

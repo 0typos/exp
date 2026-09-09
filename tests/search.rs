@@ -1,8 +1,8 @@
-//! `exsh search` over pages indexed from the fixtures. Tier: fast.
+//! `exp search` over pages indexed from the fixtures. Tier: fast.
 
 mod common;
 
-use exsh::search::{Scope, ZoneFilter, search};
+use exp::search::{Scope, ZoneFilter, search};
 
 fn scope(tool: Option<&str>, zone: ZoneFilter) -> Scope {
     Scope {
@@ -15,7 +15,7 @@ fn scope(tool: Option<&str>, zone: ZoneFilter) -> Scope {
     }
 }
 
-fn indexed() -> exsh::explain::Explainer {
+fn indexed() -> exp::explain::Explainer {
     let mut ex = common::explainer();
     for tool in ["rsync", "tar", "grep"] {
         ex.page(tool, None).expect("load").expect("fixture exists");

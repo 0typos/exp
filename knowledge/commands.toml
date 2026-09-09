@@ -1,7 +1,7 @@
 # Special-case knowledge for the matcher. Everything here is data: which
 # commands wrap other commands, how subcommands route to pages, and the
 # non-getopt grammars. Users override per command in
-# $XDG_CONFIG_HOME/exsh/commands.toml (same format; a user entry for a
+# $XDG_CONFIG_HOME/exp/commands.toml (same format; a user entry for a
 # command replaces the shipped entry for that command).
 
 # ---- wrappers: the first operand starts a new command ----------------

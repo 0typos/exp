@@ -108,7 +108,7 @@ for `env`), exec options with terminators (find), subcommand page
 templates (`git-{sub}`), in-page subcommand zones (systemctl), legacy
 bundles (tar), bare shorts (ps), operand patterns, and arity overrides.
 `knowledge/shell.toml` holds the text for shell constructs and keywords.
-User files in `$XDG_CONFIG_HOME/exsh/` replace entries per command.
+User files in `$XDG_CONFIG_HOME/exp/` replace entries per command.
 
 The rule for future failures: a heuristic that fails a golden test
 becomes either a general rule in the code or a TOML entry. No inline
@@ -175,7 +175,7 @@ other survivor is a missing test.
 
 ## Extraction health, measured
 
-`exsh index --all --report` over this Fedora host (2026-09-08, 21,716
+`exp index --all --report` over this Fedora host (2026-09-08, 21,716
 pages) after the survey-driven fixes:
 
 | check | pages | what they are |

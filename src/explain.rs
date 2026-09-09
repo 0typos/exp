@@ -183,14 +183,14 @@ impl Explainer {
             Ok(f) => f,
             Err(ResolveError::NotFound { .. }) => return Ok(None),
             Err(e) => {
-                eprintln!("exsh: {e}");
+                eprintln!("exp: {e}");
                 return Ok(None);
             }
         };
         let source = match crate::manpath::read_source(&file.path) {
             Ok(s) => s,
             Err(e) => {
-                eprintln!("exsh: {e}");
+                eprintln!("exp: {e}");
                 return Ok(None);
             }
         };

@@ -1,5 +1,5 @@
 //! SQLite cache of extracted pages with full provenance, plus an FTS5
-//! index over paragraph text for `exsh search`.
+//! index over paragraph text for `exp search`.
 
 use std::path::{Path, PathBuf};
 
@@ -125,14 +125,14 @@ impl Store {
         Ok(Self { conn })
     }
 
-    /// Default location: `$XDG_CACHE_HOME/exsh/cache.sqlite`.
+    /// Default location: `$XDG_CACHE_HOME/exp/cache.sqlite`.
     pub fn default_path() -> PathBuf {
         let base = std::env::var_os("XDG_CACHE_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
             .unwrap_or_else(|| PathBuf::from("."));
-        base.join("exsh").join("cache.sqlite")
+        base.join("exp").join("cache.sqlite")
     }
 
     /// Cached page if the stored mtime and hash still match.

@@ -4,17 +4,17 @@ use std::path::PathBuf;
 use anyhow::{Context, bail};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
-use exsh::explain::Explainer;
-use exsh::fish::Completions;
-use exsh::knowledge::Knowledge;
-use exsh::manpath::Resolver;
-use exsh::store::Store;
+use exp::explain::Explainer;
+use exp::fish::Completions;
+use exp::knowledge::Knowledge;
+use exp::manpath::Resolver;
+use exp::store::Store;
 
 /// Explain a shell command line from locally installed man pages.
 ///
-/// `exsh 'tar -xzvf a.tgz'` is short for `exsh explain 'tar -xzvf a.tgz'`.
+/// `exp 'tar -xzvf a.tgz'` is short for `exp explain 'tar -xzvf a.tgz'`.
 #[derive(Parser)]
-#[command(name = "exsh", version, about)]
+#[command(name = "exp", version, about)]
 struct Cli {
     #[command(flatten)]
     global: Global,
@@ -27,7 +27,7 @@ struct Global {
     /// Manual page root(s) to search instead of the system manpath.
     #[arg(long, global = true, value_name = "DIR")]
     manpath: Vec<PathBuf>,
-    /// Cache database path (default: $XDG_CACHE_HOME/exsh/cache.sqlite).
+    /// Cache database path (default: $XDG_CACHE_HOME/exp/cache.sqlite).
     #[arg(long, global = true, value_name = "FILE")]
     cache: Option<PathBuf>,
     /// Do not read or write the page cache.
@@ -77,7 +77,7 @@ enum Cmd {
     /// Search indexed option and prose text.
     Search {
         #[command(flatten)]
-        scope: exsh::search::Scope,
+        scope: exp::search::Scope,
         pattern: String,
     },
 }
@@ -86,7 +86,7 @@ const SUBCOMMANDS: &[&str] = &["explain", "page", "index", "search", "help"];
 const GLOBAL_FLAGS_WITH_VALUE: &[&str] = &["--manpath", "--cache", "--color"];
 
 /// Insert `explain` when the first non-flag word is not a subcommand, so
-/// `exsh tar -xzvf a.tgz` and a bare `exsh` (stdin) both explain.
+/// `exp tar -xzvf a.tgz` and a bare `exp` (stdin) both explain.
 fn normalize_argv(argv: Vec<String>) -> Vec<String> {
     let mut out = Vec::with_capacity(argv.len() + 1);
     let mut iter = argv.into_iter();
@@ -106,7 +106,7 @@ fn normalize_argv(argv: Vec<String>) -> Vec<String> {
                 } else if !a.starts_with("--") && a.len() > 2
                     || !a.contains('=') && !is_global_flag(&a)
                 {
-                    // A flag exsh does not own: the command line starts here.
+                    // A flag exp does not own: the command line starts here.
                     out.push("explain".into());
                     decided = true;
                 }
@@ -153,7 +153,7 @@ fn main() -> anyhow::Result<()> {
     }
 }
 
-/// Write to stdout, treating a closed pipe (`exsh ... | head`) as success.
+/// Write to stdout, treating a closed pipe (`exp ... | head`) as success.
 fn emit(text: &str) -> anyhow::Result<()> {
     let mut out = std::io::stdout().lock();
     match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
@@ -217,9 +217,9 @@ fn explain(g: &Global, line: Vec<String>) -> anyhow::Result<()> {
     let mut ex = explainer(g)?;
     let explanation = ex.explain(&input)?;
     let mut text = if g.json {
-        exsh::render::json(&explanation)
+        exp::render::json(&explanation)
     } else {
-        exsh::render::text(&explanation, use_color(g))
+        exp::render::text(&explanation, use_color(g))
     };
     if !text.ends_with('\n') {
         text.push('\n');
@@ -298,7 +298,7 @@ fn index(g: &Global, all: bool, report: bool, tools: Vec<String>) -> anyhow::Res
             Some(_) => done += 1,
             None => {
                 if !all {
-                    eprintln!("exsh: no manual entry for {name}");
+                    eprintln!("exp: no manual entry for {name}");
                 }
                 missing.push(match section {
                     Some(s) => format!("{name}({s})"),
@@ -339,7 +339,7 @@ fn index(g: &Global, all: bool, report: bool, tools: Vec<String>) -> anyhow::Res
     emit(&out)
 }
 
-fn search(g: &Global, scope: exsh::search::Scope, pattern: &str) -> anyhow::Result<()> {
+fn search(g: &Global, scope: exp::search::Scope, pattern: &str) -> anyhow::Result<()> {
     if g.no_cache {
         bail!("search needs the cache; drop --no-cache");
     }
@@ -351,14 +351,14 @@ fn search(g: &Global, scope: exsh::search::Scope, pattern: &str) -> anyhow::Resu
         }
     }
     let store = ex.store().expect("invariant: cache enabled above");
-    let hits = exsh::search::search(store, &scope, pattern)?;
+    let hits = exp::search::search(store, &scope, pattern)?;
     if g.json {
         return emit(&format!("{}\n", serde_json::to_string_pretty(&hits)?));
     }
     let color = use_color(g);
     let mut out = String::new();
     for h in &hits {
-        out.push_str(&exsh::search::format_hit(h, color));
+        out.push_str(&exp::search::format_hit(h, color));
         out.push('\n');
     }
     if hits.is_empty() {
@@ -373,7 +373,7 @@ mod tests {
 
     fn norm(args: &[&str]) -> Vec<String> {
         normalize_argv(
-            std::iter::once("exsh")
+            std::iter::once("exp")
                 .chain(args.iter().copied())
                 .map(String::from)
                 .collect(),
@@ -384,31 +384,31 @@ mod tests {
     fn bare_command_lines_get_the_explain_subcommand() {
         assert_eq!(
             norm(&["tar", "-xzvf", "a.tgz"]),
-            ["exsh", "explain", "tar", "-xzvf", "a.tgz"]
+            ["exp", "explain", "tar", "-xzvf", "a.tgz"]
         );
         assert_eq!(
             norm(&["--json", "ls -la"]),
-            ["exsh", "--json", "explain", "ls -la"]
+            ["exp", "--json", "explain", "ls -la"]
         );
         assert_eq!(
             norm(&["--manpath", "/x", "ls"]),
-            ["exsh", "--manpath", "/x", "explain", "ls"]
+            ["exp", "--manpath", "/x", "explain", "ls"]
         );
-        assert_eq!(norm(&["--", "-weird"]), ["exsh", "explain", "--", "-weird"]);
-        assert_eq!(norm(&[]), ["exsh", "explain"]);
-        assert_eq!(norm(&["--json"]), ["exsh", "--json", "explain"]);
+        assert_eq!(norm(&["--", "-weird"]), ["exp", "explain", "--", "-weird"]);
+        assert_eq!(norm(&[]), ["exp", "explain"]);
+        assert_eq!(norm(&["--json"]), ["exp", "--json", "explain"]);
     }
 
     #[test]
     fn subcommands_and_help_pass_through() {
         assert_eq!(
             norm(&["search", "--tool", "rsync", "x"]),
-            ["exsh", "search", "--tool", "rsync", "x"]
+            ["exp", "search", "--tool", "rsync", "x"]
         );
         assert_eq!(
             norm(&["--no-cache", "page", "tar"]),
-            ["exsh", "--no-cache", "page", "tar"]
+            ["exp", "--no-cache", "page", "tar"]
         );
-        assert_eq!(norm(&["--help"]), ["exsh", "--help", "explain"]);
+        assert_eq!(norm(&["--help"]), ["exp", "--help", "explain"]);
     }
 }

@@ -1,9 +1,9 @@
 //! Property tests. Tier: fast (small case counts).
 
-use exsh::knowledge::Knowledge;
-use exsh::matcher::{MatchKind, match_args};
-use exsh::page::{ArgPolicy, OptSpec, Page, Paragraph, Zone, ZoneKind};
-use exsh::shell::{Span, Word};
+use exp::knowledge::Knowledge;
+use exp::matcher::{MatchKind, match_args};
+use exp::page::{ArgPolicy, OptSpec, Page, Paragraph, Zone, ZoneKind};
+use exp::shell::{Span, Word};
 use proptest::prelude::*;
 
 /// A synthetic page where `a`..`e` take no argument and `f` requires one.
@@ -94,16 +94,16 @@ proptest! {
     /// Any byte soup parses without panicking and every span is in bounds.
     #[test]
     fn shell_parse_never_panics(input in "[ -~]{0,40}") {
-        if let Ok(items) = exsh::shell::parse(&input) {
+        if let Ok(items) = exp::shell::parse(&input) {
             for item in items {
                 match item {
-                    exsh::shell::Item::Command { name, args, .. } => {
+                    exp::shell::Item::Command { name, args, .. } => {
                         prop_assert!(name.span.end <= input.len());
                         for a in args {
                             prop_assert!(a.span.start <= a.span.end && a.span.end <= input.len());
                         }
                     }
-                    exsh::shell::Item::Construct { span, .. } => {
+                    exp::shell::Item::Construct { span, .. } => {
                         prop_assert!(span.end <= input.len());
                     }
                 }
@@ -114,7 +114,7 @@ proptest! {
     /// Option tags never panic and preserve the spelling they were given.
     #[test]
     fn option_tag_parser_is_total(tag in "(-[a-zA-Z0-9], )?--[a-z][a-z-]{0,10}(=[A-Z]{1,5}|\\[=[A-Z]{1,5}\\])?") {
-        let spec = exsh::optspec::parse_tag(&tag).expect("a well-formed tag parses");
+        let spec = exp::optspec::parse_tag(&tag).expect("a well-formed tag parses");
         let long = tag.split(", ").last().unwrap().split(['=', '[']).next().unwrap();
         prop_assert!(spec.longs.iter().any(|l| l == long), "long {} kept from {}", long, tag);
     }
