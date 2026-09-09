@@ -608,3 +608,242 @@ fn is_assignment(v: &str) -> bool {
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::page::{Paragraph, Zone};
+
+    fn opt(spelling: &str, policy: ArgPolicy) -> Paragraph {
+        let spec = crate::optspec::parse_tag(spelling).expect("test tags parse");
+        let _ = policy;
+        Paragraph {
+            tag: Some(spelling.to_string()),
+            text: format!("about {spelling}"),
+            option: Some(spec),
+        }
+    }
+
+    fn zone(kind: ZoneKind, title: &str, paragraphs: Vec<Paragraph>) -> Zone {
+        Zone {
+            kind,
+            title: title.into(),
+            paragraphs,
+        }
+    }
+
+    fn prose(text: &str) -> Paragraph {
+        Paragraph {
+            tag: None,
+            text: text.into(),
+            option: None,
+        }
+    }
+
+    fn words(input: &str) -> Vec<Word> {
+        let mut out = Vec::new();
+        let mut pos = 0;
+        for w in input.split(' ') {
+            if !w.is_empty() {
+                out.push(Word {
+                    value: w.to_string(),
+                    span: Span {
+                        start: pos,
+                        end: pos + w.len(),
+                    },
+                    glob: false,
+                    expansion: false,
+                });
+            }
+            pos += w.len() + 1;
+        }
+        out
+    }
+
+    fn run(page: &Page, command: &str, input: &str) -> MatchResult {
+        let knowledge = Knowledge::builtin().expect("knowledge");
+        let args = words(input);
+        match_args(input, page, command, &args, &knowledge, &[])
+    }
+
+    fn run_with(page: &Page, command: &str, input: &str, toml: &str) -> MatchResult {
+        let knowledge = Knowledge::from_toml(toml, "").expect("test knowledge");
+        let args = words(input);
+        match_args(input, page, command, &args, &knowledge, &[])
+    }
+
+    fn zone_of(m: &Match) -> usize {
+        m.target.expect("match has a target").zone
+    }
+
+    #[test]
+    fn options_zone_wins_over_an_earlier_mention_of_the_same_spelling() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(
+                    ZoneKind::Description,
+                    "DESCRIPTION",
+                    vec![opt("-x", ArgPolicy::None)],
+                ),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![opt("-x", ArgPolicy::None)],
+                ),
+                zone(ZoneKind::Other, "NOTES", vec![opt("-x", ArgPolicy::None)]),
+            ],
+        };
+        let r = run(&page, "t", "-x");
+        assert_eq!(
+            zone_of(&r.matches[0]),
+            1,
+            "the OPTIONS zone paragraph is preferred"
+        );
+        // Without an OPTIONS zone the first mention wins.
+        let mut page2 = page.clone();
+        page2.zones.remove(1);
+        let r = run(&page2, "t", "-x");
+        assert_eq!(zone_of(&r.matches[0]), 0);
+    }
+
+    #[test]
+    fn unknown_options_fall_back_to_the_synopsis_at_low_confidence() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Name, "NAME", vec![prose("t - test")]),
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![prose("t [-a] FILE")]),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![opt("-a", ArgPolicy::None)],
+                ),
+            ],
+        };
+        let r = run(&page, "t", "-q --nope=1 -aq");
+        let kinds: Vec<(MatchKind, Confidence, usize)> = r
+            .matches
+            .iter()
+            .map(|m| (m.kind, m.confidence, zone_of(m)))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                (MatchKind::Option, Confidence::Low, 1),
+                (MatchKind::Option, Confidence::Low, 1),
+                (MatchKind::Option, Confidence::High, 2),
+                (MatchKind::Option, Confidence::Low, 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn fallback_skips_empty_zones_and_name_falls_back_too() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![]),
+                zone(ZoneKind::Description, "DESCRIPTION", vec![prose("body")]),
+            ],
+        };
+        assert_eq!(
+            fallback_paragraph(&page),
+            Some(ParaRef { zone: 1, para: 0 })
+        );
+        assert_eq!(
+            name_paragraph(&page),
+            Some(ParaRef { zone: 1, para: 0 }),
+            "no NAME zone: use the fallback"
+        );
+        let empty = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![zone(ZoneKind::Name, "NAME", vec![])],
+        };
+        assert_eq!(name_paragraph(&empty), None);
+    }
+
+    #[test]
+    fn bare_shorts_only_index_single_letter_tags_made_of_word_characters() {
+        let page = Page {
+            name: "ps".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Other,
+                "SELECTION",
+                vec![
+                    Paragraph {
+                        tag: Some("a".into()),
+                        text: "all with tty".into(),
+                        option: None,
+                    },
+                    Paragraph {
+                        tag: Some("ux".into()),
+                        text: "not a single letter".into(),
+                        option: None,
+                    },
+                    Paragraph {
+                        tag: Some("*".into()),
+                        text: "punctuation".into(),
+                        option: None,
+                    },
+                ],
+            )],
+        };
+        let r = run(&page, "ps", "a aux *");
+        let kinds: Vec<(MatchKind, Confidence)> =
+            r.matches.iter().map(|m| (m.kind, m.confidence)).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                (MatchKind::Option, Confidence::Medium),
+                (MatchKind::Operand, Confidence::Low),
+                (MatchKind::Operand, Confidence::Low),
+            ],
+            "only `a` is a bare tag; `aux` has unknown letters and `*` is not a word"
+        );
+    }
+
+    #[test]
+    fn wrapper_consumes_its_own_operands_before_the_command_starts() {
+        let page = Page {
+            name: "timeout".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(
+                    ZoneKind::Synopsis,
+                    "SYNOPSIS",
+                    vec![prose("timeout DURATION COMMAND")],
+                ),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![opt("-k, --kill-after=DURATION", ArgPolicy::Required)],
+                ),
+            ],
+        };
+        let toml = "[commands.timeout]\nwraps = true\noperands_before_command = 1\n";
+        let r = run_with(&page, "timeout", "-k 3 5s ls -l", toml);
+        assert_eq!(
+            r.wrapped_at,
+            Some(3),
+            "5s is timeout's operand; ls starts the wrapped command"
+        );
+        assert_eq!(
+            r.matches.len(),
+            3,
+            "-k, its argument, and 5s are matched; nothing after"
+        );
+        let r = run_with(
+            &page,
+            "timeout",
+            "ls -l",
+            "[commands.timeout]\nwraps = true\n",
+        );
+        assert_eq!(r.wrapped_at, Some(0));
+    }
+}

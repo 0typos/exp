@@ -27,7 +27,7 @@ pub struct PageMeta {
 }
 
 /// Bump whenever extraction or tag parsing changes what gets stored.
-pub const SCHEMA_VERSION: i32 = 3;
+pub const SCHEMA_VERSION: i32 = 4;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS pages (
@@ -79,6 +79,20 @@ CREATE VIRTUAL TABLE IF NOT EXISTS paragraphs_fts USING fts5(
 
 pub struct Store {
     conn: Connection,
+}
+
+/// Pages whose extraction looks incomplete.
+#[derive(Debug, Default, Clone, serde::Serialize)]
+pub struct Health {
+    pub pages: usize,
+    /// No NAME zone at all.
+    pub no_name: Vec<String>,
+    /// Fewer than two paragraphs in the whole page.
+    pub tiny: Vec<String>,
+    /// A section 1/8 page whose SYNOPSIS mentions dash options but has no
+    /// option paragraph. Library sections are excluded: C prototypes and
+    /// `->` are full of dashes.
+    pub dashes_without_options: Vec<String>,
 }
 
 impl Store {
@@ -270,6 +284,50 @@ impl Store {
             .prepare("SELECT name, section FROM pages ORDER BY name, section")?;
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Extraction health across the cache: pages that look broken.
+    pub fn health(&self) -> Result<Health, StoreError> {
+        let pages = self
+            .conn
+            .query_row("SELECT count(*) FROM pages", [], |r| r.get::<_, i64>(0))?
+            .try_into()
+            .unwrap_or(0);
+        let names = |sql: &str| -> Result<Vec<String>, StoreError> {
+            let mut stmt = self.conn.prepare(sql)?;
+            let rows = stmt.query_map([], |r| {
+                Ok(format!(
+                    "{}({})",
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?
+                ))
+            })?;
+            Ok(rows.collect::<Result<_, _>>()?)
+        };
+        let no_name = names(
+            "SELECT p.name, p.section FROM pages p WHERE NOT EXISTS \
+             (SELECT 1 FROM zones z WHERE z.page_id = p.id AND z.kind = 'name') \
+             ORDER BY p.name",
+        )?;
+        let tiny = names(
+            "SELECT p.name, p.section FROM pages p WHERE \
+             (SELECT count(*) FROM zones z JOIN paragraphs g ON g.zone_id = z.id \
+              WHERE z.page_id = p.id) < 2 ORDER BY p.name",
+        )?;
+        let dashes_without_options = names(
+            "SELECT p.name, p.section FROM pages p WHERE (p.section LIKE '1%' OR p.section LIKE '8%') AND EXISTS \
+             (SELECT 1 FROM zones z JOIN paragraphs g ON g.zone_id = z.id \
+              WHERE z.page_id = p.id AND z.kind = 'synopsis' AND g.text LIKE '% -%') \
+             AND NOT EXISTS \
+             (SELECT 1 FROM zones z JOIN paragraphs g ON g.zone_id = z.id \
+              WHERE z.page_id = p.id AND g.kind = 'optdesc') ORDER BY p.name",
+        )?;
+        Ok(Health {
+            pages,
+            no_name,
+            tiny,
+            dashes_without_options,
+        })
     }
 
     pub fn connection(&self) -> &Connection {

@@ -179,8 +179,31 @@ fn page_from_filename(path: &Path, file_name: &str, dir_sec: &str) -> Option<Pag
     })
 }
 
+/// `3ssl` lives in `man3`, `1p` in `man1`, `n` in `mann`.
+fn section_dir(sec: &str) -> String {
+    let digits: String = sec.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        format!(
+            "man{}",
+            sec.chars().next().map(String::from).unwrap_or_default()
+        )
+    } else {
+        format!("man{digits}")
+    }
+}
+
 fn find_in(dir: &Path, name: &str, sec: &str) -> Option<PageFile> {
-    let sec_dir = dir.join(format!("man{sec}"));
+    // `man3const/EOF.3const` has its own directory; `man3/SSL_new.3ssl` does not.
+    let exact_dir = dir.join(format!("man{sec}"));
+    if exact_dir != dir.join(section_dir(sec)) && exact_dir.is_dir() {
+        if let Some(found) = find_in_dir(&exact_dir, name, sec) {
+            return Some(found);
+        }
+    }
+    find_in_dir(&dir.join(section_dir(sec)), name, sec)
+}
+
+fn find_in_dir(sec_dir: &Path, name: &str, sec: &str) -> Option<PageFile> {
     // Exact `name.sec[.ext]` first.
     for ext in COMPRESSION_EXTS {
         let cand = sec_dir.join(format!("{name}.{sec}{ext}"));
@@ -193,7 +216,7 @@ fn find_in(dir: &Path, name: &str, sec: &str) -> Option<PageFile> {
         }
     }
     // Then `name.sec<suffix>[.ext]` such as `foo.3ssl.gz`.
-    let entries = std::fs::read_dir(&sec_dir).ok()?;
+    let entries = std::fs::read_dir(sec_dir).ok()?;
     let prefix = format!("{name}.{sec}");
     let mut matches: Vec<PageFile> = entries
         .flatten()
@@ -234,19 +257,23 @@ fn so_target(text: &str) -> Option<&str> {
 }
 
 /// `.so man1/git.1` is relative to the manpath root (parent of `manN`).
+/// A page under a locale directory (`de/man1/x.1`) may point at the
+/// untranslated root, so every ancestor is tried.
 fn resolve_so(from: &Path, target: &str) -> Result<PathBuf, ResolveError> {
-    let root = from
-        .parent()
-        .and_then(Path::parent)
-        .unwrap_or_else(|| Path::new("."));
     let target_path = Path::new(target);
     let bases = if target_path.is_absolute() {
         vec![target_path.to_path_buf()]
     } else {
-        vec![
-            root.join(target_path),
-            from.parent().unwrap_or(root).join(target_path),
-        ]
+        let mut bases: Vec<PathBuf> = from
+            .ancestors()
+            .skip(1)
+            .take(4)
+            .map(|a| a.join(target_path))
+            .collect();
+        if let Some(dir) = from.parent() {
+            bases.push(dir.join(target_path));
+        }
+        bases
     };
     for base in bases {
         for ext in COMPRESSION_EXTS {
@@ -338,6 +365,35 @@ mod tests {
             src.contains(".TH HEAD"),
             "decoded source starts with the TH macro"
         );
+    }
+
+    #[test]
+    fn section_suffixes_map_to_their_directory() {
+        assert_eq!(section_dir("3ssl"), "man3");
+        assert_eq!(section_dir("1p"), "man1");
+        assert_eq!(section_dir("n"), "mann");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let man3 = dir.path().join("man3");
+        std::fs::create_dir_all(&man3).expect("mkdir");
+        std::fs::write(man3.join("SSL_new.3ssl"), ".TH SSL_NEW 3ssl\n").expect("write");
+        let r = Resolver::with_dirs(vec![dir.path().to_path_buf()]);
+        let found = r
+            .find("SSL_new", Some("3ssl"))
+            .expect("suffixed section resolves");
+        assert!(found.path.ends_with("man3/SSL_new.3ssl"));
+        assert_eq!(
+            r.find("SSL_new", None)
+                .expect("unsuffixed lookup too")
+                .section,
+            "3ssl"
+        );
+        let man3const = dir.path().join("man3const");
+        std::fs::create_dir_all(&man3const).expect("mkdir");
+        std::fs::write(man3const.join("EOF.3const"), ".TH EOF 3const\n").expect("write");
+        let found = r
+            .find("EOF", Some("3const"))
+            .expect("own directory for the suffixed section");
+        assert!(found.path.ends_with("man3const/EOF.3const"));
     }
 
     #[test]

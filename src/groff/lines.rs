@@ -41,7 +41,8 @@ struct Pre {
 impl Pre {
     fn line(&mut self, line: &str) {
         if self.skipping_definition {
-            if line.trim() == ".." {
+            // `..` ends a definition; asciidoctor writes it as `.  .`.
+            if control_body(line).map(str::trim) == Some(".") {
                 self.skipping_definition = false;
             }
             return;
@@ -341,6 +342,13 @@ mod tests {
             lines,
             vec![req("TH", &["X", "1"]), Line::Text("text".into())]
         );
+    }
+
+    #[test]
+    fn indented_definition_terminator_ends_the_block() {
+        let src = ".if n \\{\\\n.  am URL\n.    ad l\n.  .\n.\\}\n.SH \"NAME\"\ncal";
+        let lines = preprocess(src);
+        assert_eq!(lines, vec![req("SH", &["NAME"]), Line::Text("cal".into())]);
     }
 
     #[test]

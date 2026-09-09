@@ -3,7 +3,7 @@
 
 use super::lines::Line;
 use super::para::Builder;
-use crate::page::Page;
+use crate::page::{Page, ZoneKind};
 
 pub fn extract(lines: &[Line]) -> Page {
     let mut b = Builder::default();
@@ -63,7 +63,16 @@ pub fn extract(lines: &[Line]) -> Page {
                 "BR" | "BI" | "IB" | "RB" | "RI" | "IR" => {
                     b.push_text(&args.concat());
                 }
-                "br" | "sp" | "ti" => b.newline(),
+                "br" | "ti" => b.newline(),
+                // asciidoctor and docbook separate paragraphs (and option
+                // tags) with `.sp`; inside a SYNOPSIS it only breaks lines.
+                "sp" => {
+                    if b.zone_kind() == Some(ZoneKind::Synopsis) {
+                        b.newline();
+                    } else {
+                        b.plain_paragraph();
+                    }
+                }
                 "nf" | "EX" => b.set_nofill(true),
                 "fi" | "EE" => b.set_nofill(false),
                 "UR" | "MT" => {

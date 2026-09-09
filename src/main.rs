@@ -69,6 +69,9 @@ enum Cmd {
         /// Index every page on the manpath.
         #[arg(long)]
         all: bool,
+        /// After indexing, report pages whose extraction looks incomplete.
+        #[arg(long)]
+        report: bool,
         tools: Vec<String>,
     },
     /// Search indexed option and prose text.
@@ -145,7 +148,7 @@ fn main() -> anyhow::Result<()> {
     match cli.cmd {
         Cmd::Explain { line } => explain(&global, line),
         Cmd::Page { name, section } => page(&global, &name, section.as_deref()),
-        Cmd::Index { all, tools } => index(&global, all, tools),
+        Cmd::Index { all, report, tools } => index(&global, all, report, tools),
         Cmd::Search { scope, pattern } => search(&global, scope, &pattern),
     }
 }
@@ -271,7 +274,7 @@ fn page(g: &Global, name: &str, section: Option<&str>) -> anyhow::Result<()> {
     emit(&out)
 }
 
-fn index(g: &Global, all: bool, tools: Vec<String>) -> anyhow::Result<()> {
+fn index(g: &Global, all: bool, report: bool, tools: Vec<String>) -> anyhow::Result<()> {
     if g.no_cache {
         bail!("--no-cache makes indexing pointless");
     }
@@ -289,20 +292,51 @@ fn index(g: &Global, all: bool, tools: Vec<String>) -> anyhow::Result<()> {
         tools.into_iter().map(|t| (t, None)).collect()
     };
     let mut done = 0usize;
-    let mut missing = 0usize;
+    let mut missing: Vec<String> = Vec::new();
     for (name, section) in targets {
         match ex.page(&name, section.as_deref())? {
             Some(_) => done += 1,
             None => {
-                missing += 1;
                 if !all {
                     eprintln!("exsh: no manual entry for {name}");
                 }
+                missing.push(match section {
+                    Some(s) => format!("{name}({s})"),
+                    None => name,
+                });
             }
         }
     }
-    eprintln!("indexed {done} page(s), {missing} missing");
-    Ok(())
+    eprintln!("indexed {done} page(s), {} missing", missing.len());
+    if !report {
+        return Ok(());
+    }
+    let health = ex
+        .store()
+        .expect("invariant: cache enabled above")
+        .health()?;
+    if g.json {
+        return emit(&format!("{}\n", serde_json::to_string_pretty(&health)?));
+    }
+    let mut out = format!("{} page(s) in the cache\n", health.pages);
+    for (title, list) in [
+        ("listed on disk but not resolvable or readable", &missing),
+        ("no NAME zone", &health.no_name),
+        ("fewer than two paragraphs", &health.tiny),
+        (
+            "SYNOPSIS has options but none were extracted",
+            &health.dashes_without_options,
+        ),
+    ] {
+        out.push_str(&format!("\n{}: {}\n", title, list.len()));
+        for name in list.iter().take(40) {
+            out.push_str(&format!("  {name}\n"));
+        }
+        if list.len() > 40 {
+            out.push_str(&format!("  ... {} more\n", list.len() - 40));
+        }
+    }
+    emit(&out)
 }
 
 fn search(g: &Global, scope: exsh::search::Scope, pattern: &str) -> anyhow::Result<()> {

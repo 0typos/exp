@@ -73,6 +73,10 @@ impl Builder {
         self.depth
     }
 
+    pub fn zone_kind(&self) -> Option<ZoneKind> {
+        self.page.zones.last().map(|z| z.kind)
+    }
+
     pub fn expect_tag(&mut self, append: bool) {
         self.pending_tag = Some(if append {
             PendingTag::Append
