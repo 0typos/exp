@@ -249,7 +249,12 @@ pub fn search(
         let mut ranked: Vec<Hit> = rows(store, scope, tools, Some(&q))?
             .into_iter()
             .map(|(row, score)| {
-                let in_tag = row.tag.as_deref().and_then(|t| find_ci(t, &needle));
+                // `-` and ` ` have the same byte width, so offsets found in
+                // the dehyphenated tag apply to the original.
+                let in_tag = row
+                    .tag
+                    .as_deref()
+                    .and_then(|t| find_ci(&dehyphen(t), &dehyphen(&needle)));
                 match in_tag {
                     Some(range) => hit(row, Some(range), true, score),
                     None => {
@@ -269,12 +274,19 @@ pub fn search(
     Ok(hits)
 }
 
+/// Hyphens and spaces are interchangeable when comparing a typed pattern
+/// with an option spelling (`dry run` versus `--dry-run`).
+fn dehyphen(s: &str) -> String {
+    s.replace('-', " ")
+}
+
 fn rank_tier(h: &Hit, needle: &str) -> u8 {
+    let wanted = dehyphen(needle);
     let exact = h.option.as_deref().is_some_and(|o| {
         o.split(", ").any(|sp| {
-            sp.trim_start_matches('-')
-                .trim_end_matches('=')
-                .eq_ignore_ascii_case(needle)
+            dehyphen(sp.trim_start_matches('-').trim_end_matches('='))
+                .trim()
+                .eq_ignore_ascii_case(wanted.trim())
         })
     });
     if exact {
