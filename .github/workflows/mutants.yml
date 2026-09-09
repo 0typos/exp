@@ -22,7 +22,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-mutants --locked
-      # setsid: when a mutant loops forever, cargo-mutants kills the test's
-      # process group; on hosted runners that group otherwise includes the
-      # runner worker, which reports "The operation was canceled".
-      - run: setsid -w cargo mutants -f src/matcher.rs -f src/optspec.rs --shard ${{ matrix.shard }}/4 --timeout 120 --jobs 1
+      # A mutant that turns `i += 1` into `i *= 1` loops forever while
+      # pushing matches, and exhausts the runner's memory before the
+      # 120 s timeout fires; the runner then cancels the job. Cap the
+      # address space so such a test dies on its own, and keep the test
+      # in its own session so a kill never reaches the runner worker.
+      - run: |
+          ulimit -v 6000000
+          setsid -w cargo mutants -f src/matcher.rs -f src/optspec.rs --shard ${{ matrix.shard }}/4 --timeout 60 --jobs 1
