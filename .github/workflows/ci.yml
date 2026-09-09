@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 jobs:
   test:
     strategy:
@@ -22,13 +23,20 @@ jobs:
         run: cargo run -- --no-cache --color=never 'ls -la | head -n 5'
   mutants:
     # Full tier: proves the matcher tests catch broken rules. Runs on main
-    # only; a missed mutant fails the job so it shows up, but does not block
-    # the fast-tier job above.
-    if: github.ref == 'refs/heads/main'
+    # and on demand, sharded so each job stays short, and never blocks the
+    # fast tier above: a missed mutant shows as a red shard, not a red badge.
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: test
+    continue-on-error: true
+    timeout-minutes: 30
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo install cargo-mutants --locked
-      - run: cargo mutants -f src/matcher.rs -f src/optspec.rs --timeout 120 --jobs 2
+      - run: cargo mutants -f src/matcher.rs -f src/optspec.rs --shard ${{ matrix.shard }}/4 --timeout 120 --jobs 2
