@@ -164,6 +164,15 @@ to upgrade `none` to `required`; an argument the page documents is never
 overridden. The rules are applied at match time, not stored in the cache,
 so a changed completion file needs no cache invalidation.
 
+## Mutation testing
+
+`cargo mutants -f src/matcher.rs -f src/optspec.rs` is the full-tier
+check that the matcher tests bite. Known equivalent mutants that survive
+by construction: the `len() > 2` / `len() > 1` guards on `--x` and `-x`
+words, and the `+x` guard, because `--`, `-`, and a lone `+` are handled
+(or fall through to the same result) before those comparisons run. Any
+other survivor is a missing test.
+
 ## Extraction health, measured
 
 `exsh index --all --report` over this Fedora host (2026-09-08, 21,716

@@ -1125,6 +1125,69 @@ mod tests {
     }
 
     #[test]
+    fn legacy_bundles_need_the_rule_and_the_first_position() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![prose("t [-ab] FILE")]),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![opt("-a", ArgPolicy::None), opt("-b", ArgPolicy::None)],
+                ),
+            ],
+        };
+        let r = run(&page, "t", "ab file");
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Operand, MatchKind::Operand],
+            "without legacy_bundle, `ab` is an operand"
+        );
+        let toml = "[commands.t]\nlegacy_bundle = true\n";
+        let r = run_with(&page, "t", "ab file", toml);
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Option, MatchKind::Option, MatchKind::Operand],
+            "with the rule the first word expands to -a -b"
+        );
+        let r = run_with(&page, "t", "file ab", toml);
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Operand, MatchKind::Operand],
+            "only the first word can be a bundle"
+        );
+    }
+
+    #[test]
+    fn only_the_first_operand_can_be_a_subcommand() {
+        let tagged = |t: &str| Paragraph {
+            tag: Some(t.into()),
+            text: t.into(),
+            option: None,
+        };
+        let page = Page {
+            name: "ctl".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![prose("ctl COMMAND")]),
+                zone(
+                    ZoneKind::Commands,
+                    "COMMANDS",
+                    vec![tagged("start"), tagged("stop")],
+                ),
+            ],
+        };
+        let toml = "[commands.ctl]\nsubcommand_zone = \"commands\"\n";
+        let r = run_with(&page, "ctl", "start stop", toml);
+        assert_eq!(
+            r.matches.iter().map(|m| m.kind).collect::<Vec<_>>(),
+            vec![MatchKind::Subcommand, MatchKind::Operand],
+            "`stop` after the subcommand is an ordinary operand"
+        );
+    }
+
+    #[test]
     fn wrapper_consumes_its_own_operands_before_the_command_starts() {
         let page = Page {
             name: "timeout".into(),
