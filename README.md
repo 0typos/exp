@@ -216,7 +216,7 @@ measured extraction health across a 21,000-page manpath.
 ```console
 cargo test                                          # fast tier: unit, snapshots, golden corpus, properties
 INSTA_UPDATE=always cargo test                      # accept reviewed snapshot changes
-cargo mutants -f src/matcher.rs -f src/optspec.rs   # full tier: do the matcher tests bite? (CI runs it on main, sharded, non-blocking)
+cargo mutants -f src/matcher.rs -f src/optspec.rs   # full tier: do the matcher tests bite? (weekly and on-demand workflow, not part of push CI)
 docs/demos/record                                   # re-record the tutorial casts and GIFs
 ```
 

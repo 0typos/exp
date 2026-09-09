@@ -181,7 +181,10 @@ so a changed completion file needs no cache invalidation.
 ## Mutation testing
 
 `cargo mutants -f src/matcher.rs -f src/optspec.rs` is the full-tier
-check that the matcher tests bite, and CI runs it on main. The guards
+check that the matcher tests bite. It runs locally before a release and
+in a separate weekly/on-demand workflow, not on every push: the hosted
+runners cancelled it mid-run three times for no reason they reported,
+and a red shard on every push made the fast tier look broken. The guards
 that once produced equivalent mutants (`len() > 2` after `--` was
 already handled, and so on) were removed rather than excluded, so a
 surviving mutant is a missing test, full stop.

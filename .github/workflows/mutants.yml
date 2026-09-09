@@ -1,0 +1,28 @@
+name: mutants
+# Full tier, on demand. Mutation testing of the matcher and tag parser
+# takes 10 to 20 minutes and the hosted runners have cancelled it
+# mid-run; it is not part of the push workflow so the CI badge reflects
+# the fast tier (fmt, clippy, tests on Linux and macOS). Run it from the
+# Actions tab, or locally with:
+#   cargo mutants -f src/matcher.rs -f src/optspec.rs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-mutants --locked
+      # setsid: when a mutant loops forever, cargo-mutants kills the test's
+      # process group; on hosted runners that group otherwise includes the
+      # runner worker, which reports "The operation was canceled".
+      - run: setsid -w cargo mutants -f src/matcher.rs -f src/optspec.rs --shard ${{ matrix.shard }}/4 --timeout 120 --jobs 1
