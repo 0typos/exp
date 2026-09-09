@@ -2,11 +2,13 @@
 
 mod common;
 
-use exp::search::{Scope, ZoneFilter, search};
+use exp::explain::Explainer;
+use exp::search::{Hit, Scope, ZoneFilter, search};
 
 fn scope(tool: Option<&str>, zone: ZoneFilter) -> Scope {
     Scope {
-        tool: tool.map(String::from),
+        tool: tool.map(String::from).into_iter().collect(),
+        category: None,
         all: tool.is_none(),
         zone,
         regex: false,
@@ -15,7 +17,12 @@ fn scope(tool: Option<&str>, zone: ZoneFilter) -> Scope {
     }
 }
 
-fn indexed() -> exp::explain::Explainer {
+fn run(ex: &Explainer, scope: &Scope, pattern: &str) -> Vec<Hit> {
+    let tools = scope.tools(ex.knowledge()).expect("scope resolves");
+    search(ex.store().expect("store"), scope, &tools, pattern).expect("search")
+}
+
+fn indexed() -> Explainer {
     let mut ex = common::explainer();
     for tool in ["rsync", "tar", "grep"] {
         ex.page(tool, None).expect("load").expect("fixture exists");
@@ -26,12 +33,7 @@ fn indexed() -> exp::explain::Explainer {
 #[test]
 fn fts_match_scoped_to_one_tool_returns_the_option_paragraph() {
     let ex = indexed();
-    let hits = search(
-        ex.store().expect("store"),
-        &scope(Some("rsync"), ZoneFilter::Options),
-        "checksum",
-    )
-    .expect("search");
+    let hits = run(&ex, &scope(Some("rsync"), ZoneFilter::Options), "checksum");
     assert!(!hits.is_empty(), "rsync documents --checksum");
     assert!(
         hits.iter().all(|h| h.page == "rsync"),
@@ -50,18 +52,12 @@ fn fts_match_scoped_to_one_tool_returns_the_option_paragraph() {
 #[test]
 fn zone_filter_keeps_prose_out_of_option_searches() {
     let ex = indexed();
-    let store = ex.store().expect("store");
-    let options = search(
-        store,
-        &scope(Some("tar"), ZoneFilter::Options),
-        "traditional",
-    )
-    .expect("search");
+    let options = run(&ex, &scope(Some("tar"), ZoneFilter::Options), "traditional");
     assert!(
         options.iter().all(|h| h.option.is_some()),
         "options zone yields option paragraphs only"
     );
-    let any = search(store, &scope(Some("tar"), ZoneFilter::Any), "traditional").expect("search");
+    let any = run(&ex, &scope(Some("tar"), ZoneFilter::Any), "traditional");
     assert!(
         any.len() > options.len(),
         "prose paragraphs mention 'traditional' too"
@@ -71,10 +67,9 @@ fn zone_filter_keeps_prose_out_of_option_searches() {
 #[test]
 fn regex_and_fuzzy_modes_find_the_same_option() {
     let ex = indexed();
-    let store = ex.store().expect("store");
     let mut re = scope(None, ZoneFilter::Options);
     re.regex = true;
-    let hits = search(store, &re, r"^--(include|exclude)\b").expect("regex search");
+    let hits = run(&ex, &re, r"^--(include|exclude)\b");
     let pages: std::collections::HashSet<&str> = hits.iter().map(|h| h.page.as_str()).collect();
     assert!(
         pages.contains("grep") && pages.contains("tar"),
@@ -82,7 +77,7 @@ fn regex_and_fuzzy_modes_find_the_same_option() {
     );
     let mut fz = scope(Some("grep"), ZoneFilter::Options);
     fz.fuzzy = true;
-    let hits = search(store, &fz, "line numbr").expect("fuzzy search");
+    let hits = run(&ex, &fz, "line numbr");
     assert!(
         hits.iter().any(|h| h
             .option
@@ -95,11 +90,32 @@ fn regex_and_fuzzy_modes_find_the_same_option() {
 #[test]
 fn fts_syntax_characters_in_the_pattern_are_literal() {
     let ex = indexed();
-    let hits = search(
-        ex.store().expect("store"),
-        &scope(None, ZoneFilter::Any),
-        "size\" OR (",
-    )
-    .expect("no syntax error");
-    let _ = hits;
+    let _ = run(&ex, &scope(None, ZoneFilter::Any), "size\" OR (");
+}
+
+#[test]
+fn category_scope_expands_to_members_and_prefix_patterns() {
+    let mut ex = common::explainer();
+    for tool in ["git", "git-log", "git-commit", "tar"] {
+        ex.page(tool, None).expect("load").expect("fixture exists");
+    }
+    let mut sc = scope(None, ZoneFilter::Options);
+    sc.all = false;
+    sc.category = Some("git".into());
+    let hits = run(&ex, &sc, "commit");
+    let pages: std::collections::HashSet<&str> = hits.iter().map(|h| h.page.as_str()).collect();
+    assert!(
+        pages.contains("git-commit") && pages.contains("git-log"),
+        "git-* covers subcommand pages: {pages:?}"
+    );
+    assert!(!pages.contains("tar"), "members only");
+    sc.category = Some("nope".into());
+    assert!(
+        sc.tools(ex.knowledge()).is_err(),
+        "unknown category is an error"
+    );
+    let none = scope(None, ZoneFilter::Options);
+    let mut none = none;
+    none.all = false;
+    assert!(none.tools(ex.knowledge()).is_err(), "no scope is an error");
 }

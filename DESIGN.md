@@ -116,6 +116,20 @@ becomes either a general rule in the code or a TOML entry. No inline
 
 ## Output
 
+Four formats share one row model (`render::rows`): a footnote number,
+the tokens that share it, the source, the option tag, and the body.
+`pretty` (default) draws the highlighted line and ruler, then a box table
+wrapped to the terminal width with long bodies cut at twelve lines and a
+pointer to `--format text`. `text` is the ruler plus plain footnotes with
+a blank line between them. `markdown` flattens each body to one table
+cell. `json` is unchanged and remains the snapshot format.
+
+Search categories (`knowledge/categories.toml`) are plain lists of page
+names; a trailing `*` is a prefix pattern for subcommand pages. They
+resolve to a `page_name IN (...) OR LIKE ...` clause, so a category
+search is one query. Users extend or replace categories in
+`$XDG_CONFIG_HOME/exp/categories.toml`.
+
 Text output prints the input, then a ruler with each span's footnote
 number under its start column. Numbers that would collide wrap to the
 next ruler line. Only innermost spans are coloured; enclosing spans

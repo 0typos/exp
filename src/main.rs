@@ -39,9 +39,48 @@ struct Global {
     /// When to colour output.
     #[arg(long, global = true, value_enum, default_value_t = ColorMode::Auto)]
     color: ColorMode,
-    /// Emit JSON instead of text.
+    /// Emit JSON (same as --format json).
     #[arg(long, global = true)]
     json: bool,
+    /// Output format for explain.
+    #[arg(long, global = true, value_enum, default_value_t = OutputFormat::Pretty)]
+    format: OutputFormat,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum OutputFormat {
+    /// Highlighted command line and a table of explanations.
+    Pretty,
+    /// Highlighted command line, ruler, and plain footnotes.
+    Text,
+    Json,
+    Markdown,
+}
+
+impl OutputFormat {
+    fn into_render(self, json_flag: bool) -> exp::render::Format {
+        if json_flag {
+            return exp::render::Format::Json;
+        }
+        match self {
+            Self::Pretty => exp::render::Format::Pretty,
+            Self::Text => exp::render::Format::Text,
+            Self::Json => exp::render::Format::Json,
+            Self::Markdown => exp::render::Format::Markdown,
+        }
+    }
+}
+
+/// Terminal width for wrapping: the tty's, else $COLUMNS, else 100.
+fn terminal_width() -> usize {
+    if let Some((terminal_size::Width(w), _)) = terminal_size::terminal_size() {
+        return usize::from(w).clamp(60, 200);
+    }
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|c| c.parse().ok())
+        .map(|w: usize| w.clamp(60, 200))
+        .unwrap_or(100)
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -80,10 +119,12 @@ enum Cmd {
         scope: exp::search::Scope,
         pattern: String,
     },
+    /// List tool categories usable with `search --category`.
+    Categories,
 }
 
-const SUBCOMMANDS: &[&str] = &["explain", "page", "index", "search", "help"];
-const GLOBAL_FLAGS_WITH_VALUE: &[&str] = &["--manpath", "--cache", "--color"];
+const SUBCOMMANDS: &[&str] = &["explain", "page", "index", "search", "categories", "help"];
+const GLOBAL_FLAGS_WITH_VALUE: &[&str] = &["--manpath", "--cache", "--color", "--format"];
 
 /// Insert `explain` when the first non-flag word is not a subcommand, so
 /// `exp tar -xzvf a.tgz` and a bare `exp` (stdin) both explain.
@@ -150,6 +191,7 @@ fn main() -> anyhow::Result<()> {
         Cmd::Page { name, section } => page(&global, &name, section.as_deref()),
         Cmd::Index { all, report, tools } => index(&global, all, report, tools),
         Cmd::Search { scope, pattern } => search(&global, scope, &pattern),
+        Cmd::Categories => categories(&global),
     }
 }
 
@@ -216,11 +258,8 @@ fn explain(g: &Global, line: Vec<String>) -> anyhow::Result<()> {
     let input = read_line(line)?;
     let mut ex = explainer(g)?;
     let explanation = ex.explain(&input)?;
-    let mut text = if g.json {
-        exp::render::json(&explanation)
-    } else {
-        exp::render::text(&explanation, use_color(g))
-    };
+    let format = g.format.into_render(g.json);
+    let mut text = exp::render::render(&explanation, format, use_color(g), terminal_width());
     if !text.ends_with('\n') {
         text.push('\n');
     }
@@ -339,19 +378,33 @@ fn index(g: &Global, all: bool, report: bool, tools: Vec<String>) -> anyhow::Res
     emit(&out)
 }
 
+fn categories(g: &Global) -> anyhow::Result<()> {
+    let knowledge = Knowledge::load()?;
+    if g.json {
+        let map: std::collections::BTreeMap<&str, &[String]> = knowledge.categories().collect();
+        return emit(&format!("{}\n", serde_json::to_string_pretty(&map)?));
+    }
+    let mut out = String::new();
+    for (name, members) in knowledge.categories() {
+        out.push_str(&format!("{name}: {}\n", members.join(" ")));
+    }
+    emit(&out)
+}
+
 fn search(g: &Global, scope: exp::search::Scope, pattern: &str) -> anyhow::Result<()> {
     if g.no_cache {
         bail!("search needs the cache; drop --no-cache");
     }
-    // Searching one tool indexes it on demand; --all searches what is indexed.
+    // Named tools are indexed on demand; --all searches what is indexed.
     let mut ex = explainer(g)?;
-    if let Some(tool) = &scope.tool {
-        if ex.page(tool, None)?.is_none() {
+    let tools = scope.tools(ex.knowledge())?;
+    for tool in tools.iter().filter(|t| !t.ends_with('*')) {
+        if ex.page(tool, None)?.is_none() && !scope.tool.is_empty() {
             bail!("no manual entry for {tool}");
         }
     }
     let store = ex.store().expect("invariant: cache enabled above");
-    let hits = exp::search::search(store, &scope, pattern)?;
+    let hits = exp::search::search(store, &scope, &tools, pattern)?;
     if g.json {
         return emit(&format!("{}\n", serde_json::to_string_pretty(&hits)?));
     }

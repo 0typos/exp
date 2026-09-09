@@ -15,15 +15,20 @@ pub enum SearchError {
     Store(#[from] StoreError),
     #[error("invalid regex: {0}")]
     Regex(#[from] regex::Error),
-    #[error("pass --tool NAME or --all")]
+    #[error("pass --tool NAME, --category NAME, or --all")]
     NoScope,
+    #[error("unknown category {0}; see `exp categories`")]
+    UnknownCategory(String),
 }
 
 #[derive(Debug, Clone, Args)]
 pub struct Scope {
-    /// Restrict to one page (by name).
+    /// Restrict to one page (by name); repeatable.
+    #[arg(long, value_name = "NAME", conflicts_with_all = ["all", "category"])]
+    pub tool: Vec<String>,
+    /// Restrict to a tool category (see `exp categories`).
     #[arg(long, value_name = "NAME", conflicts_with = "all")]
-    pub tool: Option<String>,
+    pub category: Option<String>,
     /// Search everything indexed.
     #[arg(long)]
     pub all: bool,
@@ -49,6 +54,29 @@ pub enum ZoneFilter {
     Synopsis,
     Examples,
     Any,
+}
+
+impl Scope {
+    /// Resolve `--tool`/`--category` into page names and `prefix-*`
+    /// patterns. Empty means everything indexed.
+    pub fn tools(
+        &self,
+        knowledge: &crate::knowledge::Knowledge,
+    ) -> Result<Vec<String>, SearchError> {
+        if !self.tool.is_empty() {
+            return Ok(self.tool.clone());
+        }
+        if let Some(c) = &self.category {
+            return knowledge
+                .category(c)
+                .map(|m| m.to_vec())
+                .ok_or_else(|| SearchError::UnknownCategory(c.clone()));
+        }
+        if self.all {
+            return Ok(Vec::new());
+        }
+        Err(SearchError::NoScope)
+    }
 }
 
 impl ZoneFilter {
@@ -92,6 +120,7 @@ struct Row {
 fn rows(
     store: &Store,
     scope: &Scope,
+    tools: &[String],
     fts_query: Option<&str>,
 ) -> Result<Vec<(Row, i64)>, SearchError> {
     let mut sql = format!(
@@ -108,9 +137,24 @@ fn rows(
         scope.zone.sql()
     );
     let mut params: Vec<String> = Vec::new();
-    if let Some(tool) = &scope.tool {
-        params.push(tool.clone());
-        sql.push_str(&format!(" AND f.page_name = ?{}", params.len()));
+    if !tools.is_empty() {
+        let mut clauses = Vec::new();
+        for t in tools {
+            match t.strip_suffix('*') {
+                Some(prefix) => {
+                    params.push(format!(
+                        "{}%",
+                        prefix.replace('%', "\\%").replace('_', "\\_")
+                    ));
+                    clauses.push(format!("f.page_name LIKE ?{} ESCAPE '\\'", params.len()));
+                }
+                None => {
+                    params.push(t.clone());
+                    clauses.push(format!("f.page_name = ?{}", params.len()));
+                }
+            }
+        }
+        sql.push_str(&format!(" AND ({})", clauses.join(" OR ")));
     }
     if let Some(q) = fts_query {
         params.push(q.to_string());
@@ -154,15 +198,19 @@ fn rows(
     Ok(out)
 }
 
-pub fn search(store: &Store, scope: &Scope, pattern: &str) -> Result<Vec<Hit>, SearchError> {
-    if scope.tool.is_none() && !scope.all {
-        return Err(SearchError::NoScope);
-    }
+/// `tools` comes from [`Scope::tools`]: names and `prefix-*` patterns,
+/// or empty for everything indexed.
+pub fn search(
+    store: &Store,
+    scope: &Scope,
+    tools: &[String],
+    pattern: &str,
+) -> Result<Vec<Hit>, SearchError> {
     let mut hits: Vec<Hit> = if scope.regex {
         let re = regex::RegexBuilder::new(pattern)
             .case_insensitive(true)
             .build()?;
-        rows(store, scope, None)?
+        rows(store, scope, tools, None)?
             .into_iter()
             .filter_map(|(row, _)| {
                 let in_tag = row
@@ -181,7 +229,7 @@ pub fn search(store: &Store, scope: &Scope, pattern: &str) -> Result<Vec<Hit>, S
         let mut matcher = Matcher::new(Config::DEFAULT);
         let pat = Pattern::parse(pattern, CaseMatching::Ignore, Normalization::Smart);
         let mut buf = Vec::new();
-        let mut scored: Vec<Hit> = rows(store, scope, None)?
+        let mut scored: Vec<Hit> = rows(store, scope, tools, None)?
             .into_iter()
             .filter_map(|(row, _)| {
                 let hay = row
@@ -198,7 +246,7 @@ pub fn search(store: &Store, scope: &Scope, pattern: &str) -> Result<Vec<Hit>, S
     } else {
         let q = fts_query(pattern);
         let needle = pattern.to_lowercase();
-        let mut ranked: Vec<Hit> = rows(store, scope, Some(&q))?
+        let mut ranked: Vec<Hit> = rows(store, scope, tools, Some(&q))?
             .into_iter()
             .map(|(row, score)| {
                 let in_tag = row.tag.as_deref().and_then(|t| find_ci(t, &needle));

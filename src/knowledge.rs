@@ -13,6 +13,7 @@ use crate::page::{ArgPolicy, ZoneKind};
 
 const COMMANDS_TOML: &str = include_str!("../knowledge/commands.toml");
 const SHELL_TOML: &str = include_str!("../knowledge/shell.toml");
+const CATEGORIES_TOML: &str = include_str!("../knowledge/categories.toml");
 
 #[derive(Debug, Error)]
 pub enum KnowledgeError {
@@ -136,8 +137,16 @@ struct ShellFile {
     keywords: HashMap<String, String>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CategoriesFile {
+    #[serde(default)]
+    categories: std::collections::BTreeMap<String, Vec<String>>,
+}
+
 #[derive(Debug)]
 pub struct Knowledge {
+    categories: std::collections::BTreeMap<String, Vec<String>>,
     commands: HashMap<String, CommandRules>,
     overrides: Vec<Override>,
     builtins: Option<Builtins>,
@@ -151,7 +160,8 @@ impl Knowledge {
     pub fn builtin() -> Result<Self, KnowledgeError> {
         let commands: CommandsFile = parse(COMMANDS_TOML, "<builtin>/commands.toml")?;
         let shell: ShellFile = parse(SHELL_TOML, "<builtin>/shell.toml")?;
-        Self::build(commands, shell)
+        let categories: CategoriesFile = parse(CATEGORIES_TOML, "<builtin>/categories.toml")?;
+        Self::build(commands, shell, categories)
     }
 
     /// Shipped knowledge with user overrides from `$XDG_CONFIG_HOME/exp/`.
@@ -174,10 +184,20 @@ impl Knowledge {
             shell.constructs.extend(user.constructs);
             shell.keywords.extend(user.keywords);
         }
-        Self::build(commands, shell)
+        let mut categories: CategoriesFile = parse(CATEGORIES_TOML, "<builtin>/categories.toml")?;
+        let user_categories = dir.join("categories.toml");
+        if let Ok(text) = std::fs::read_to_string(&user_categories) {
+            let user: CategoriesFile = parse(&text, &user_categories.display().to_string())?;
+            categories.categories.extend(user.categories);
+        }
+        Self::build(commands, shell, categories)
     }
 
-    fn build(commands: CommandsFile, shell: ShellFile) -> Result<Self, KnowledgeError> {
+    fn build(
+        commands: CommandsFile,
+        shell: ShellFile,
+        categories: CategoriesFile,
+    ) -> Result<Self, KnowledgeError> {
         let mut patterns = HashMap::new();
         for (name, rules) in &commands.commands {
             let compiled = rules
@@ -193,6 +213,7 @@ impl Knowledge {
             patterns.insert(name.clone(), compiled);
         }
         Ok(Self {
+            categories: categories.categories,
             commands: commands.commands,
             overrides: commands.overrides,
             builtins: commands.builtins,
@@ -206,7 +227,19 @@ impl Knowledge {
     pub fn from_toml(commands: &str, shell: &str) -> Result<Self, KnowledgeError> {
         let commands: CommandsFile = parse(commands, "<inline>/commands.toml")?;
         let shell: ShellFile = parse(shell, "<inline>/shell.toml")?;
-        Self::build(commands, shell)
+        Self::build(commands, shell, CategoriesFile::default())
+    }
+
+    /// Category names with their members, alphabetical.
+    pub fn categories(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.categories
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_slice()))
+    }
+
+    /// Members of a category (`git-*` patterns included verbatim).
+    pub fn category(&self, name: &str) -> Option<&[String]> {
+        self.categories.get(name).map(Vec::as_slice)
     }
 
     pub fn builtins(&self) -> Option<&Builtins> {
@@ -277,5 +310,13 @@ mod tests {
         assert!(k.keyword_text("for").is_some());
         assert!(!k.operand_regexes("chmod").is_empty());
         assert_eq!(k.builtins().map(|b| b.page.as_str()), Some("bash"));
+        assert!(
+            k.category("network")
+                .is_some_and(|m| m.iter().any(|t| t == "ssh"))
+        );
+        assert!(
+            k.category("git")
+                .is_some_and(|m| m.iter().any(|t| t == "git-*"))
+        );
     }
 }

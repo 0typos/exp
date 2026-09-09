@@ -58,7 +58,8 @@ Flags:
 
 | flag | meaning |
 | --- | --- |
-| `--json` | stable JSON: spans with byte offsets, footnotes with full provenance |
+| `--format pretty\|text\|json\|markdown` | `pretty` (default) is the highlighted line plus a table; `text` is the line, a ruler, and plain footnotes; `markdown` is a table for notes and issues |
+| `--json` | shorthand for `--format json`: spans with byte offsets, footnotes with full provenance |
 | `--no-color`, `--color=never|always|auto`, `NO_COLOR` | colour control; auto detects a tty |
 | `--manpath DIR` | search only this manual root (repeatable) |
 | `--cache FILE`, `--no-cache` | cache location, or skip the cache |
@@ -109,9 +110,25 @@ rsync(1) §OPTIONS  --checksum-seed — --[checksum]-seed=NUM
 rsync(1) §OPTIONS — …can be customized by setting the environment variable RSYNC_[checksum]_LIST…
 ```
 
-Scope with `--tool NAME` or `--all`; pick a zone with
-`--zone options|description|synopsis|examples|any` (default `options`).
-Match modes: FTS5 (default), `--regex`, `--fuzzy`.
+Scope with `--tool NAME` (repeatable), `--category NAME`, or `--all`;
+pick a zone with `--zone options|description|synopsis|examples|any`
+(default `options`). Match modes: FTS5 (default), `--regex`, `--fuzzy`.
+
+Categories group tools so one search covers, say, every archive or
+network tool. `exp categories` lists them; a member ending in `*` matches
+every page with that prefix (`git-*`). Add your own in
+`$XDG_CONFIG_HOME/exp/categories.toml`:
+
+```toml
+[categories]
+backup = ["restic", "borg", "rsync", "tar"]
+```
+
+```
+$ exp search --category archive 'exclude'
+tar(1) §OPTIONS / File name transformations  --exclude=PATTERN — --[exclude]=PATTERN
+...
+```
 
 ## Status
 

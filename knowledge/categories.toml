@@ -1,0 +1,14 @@
+# Tool categories for `exp search --category NAME`. A member ending in
+# `*` matches every page with that prefix (subcommand pages). Users add
+# or replace categories in $XDG_CONFIG_HOME/exp/categories.toml.
+
+[categories]
+archive = ["tar", "zip", "unzip", "gzip", "gunzip", "bzip2", "xz", "zstd", "cpio", "ar", "7z"]
+files = ["ls", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "touch", "stat", "find", "chmod", "chown", "chgrp", "du", "df", "rsync", "tree", "file", "dd", "mount", "umount"]
+text = ["grep", "sed", "awk", "cut", "sort", "uniq", "tr", "head", "tail", "wc", "diff", "patch", "cat", "tac", "paste", "join", "column", "fmt", "fold", "jq"]
+network = ["ssh", "scp", "sftp", "ssh_config", "curl", "wget", "nc", "ip", "ss", "ping", "dig", "host", "nmap", "tcpdump", "traceroute", "rsync", "netstat", "iptables", "nft"]
+processes = ["ps", "top", "htop", "kill", "pgrep", "pkill", "nice", "renice", "nohup", "timeout", "strace", "ltrace", "lsof", "watch", "time", "systemctl", "journalctl", "systemd-run"]
+shell = ["bash", "sh", "zsh", "fish", "env", "xargs", "sudo", "doas", "su", "tee", "echo", "printf", "test", "read", "seq", "sleep"]
+git = ["git", "git-*"]
+containers = ["docker", "docker-*", "podman", "podman-*", "kubectl", "kubectl-*"]
+packages = ["dnf", "rpm", "apt", "apt-get", "dpkg", "pacman", "brew", "pip", "cargo", "npm"]
