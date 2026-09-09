@@ -966,6 +966,17 @@ mod tests {
             MatchKind::Operand,
             "overrides are per command"
         );
+        let r = run_with(
+            &page,
+            "t",
+            "-n 5",
+            "[[overrides]]\ncommand = \"t\"\noption = \"-q\"\narg_policy = \"required\"\n",
+        );
+        assert_eq!(
+            r.matches[1].kind,
+            MatchKind::Operand,
+            "an override for another spelling leaves -n alone"
+        );
     }
 
     #[test]
@@ -1019,6 +1030,23 @@ mod tests {
             r.matches[0].kind,
             MatchKind::Operand,
             "bare_shorts alone only indexes single letters"
+        );
+        // A single-letter tag outside the subcommand zone is not a subcommand.
+        let mut page = page;
+        page.zones.push(zone(
+            ZoneKind::Other,
+            "NOTES",
+            vec![Paragraph {
+                tag: Some("x".into()),
+                text: "a note".into(),
+                option: None,
+            }],
+        ));
+        let r = run_with(&page, "ctl", "x", toml);
+        assert_eq!(
+            r.matches[0].kind,
+            MatchKind::Operand,
+            "only the configured zone supplies subcommands"
         );
     }
 
