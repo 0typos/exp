@@ -129,6 +129,7 @@ Match modes: FTS5 (default), `--regex`, `--fuzzy`.
 ```
 cargo test                      # fast tier: unit, snapshots, golden corpus, property tests
 INSTA_UPDATE=always cargo test  # accept changed snapshots after reviewing them
+cargo mutants -f src/matcher.rs -f src/optspec.rs   # full tier: do the tests bite?
 ```
 
 Tests never read the host manpath. `tests/fixtures/man/` holds vendored

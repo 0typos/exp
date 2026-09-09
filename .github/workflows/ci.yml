@@ -20,3 +20,15 @@ jobs:
       - run: cargo test --all-targets
       - name: explain a real installed page (mdoc on macOS, man on Linux)
         run: cargo run -- --no-cache --color=never 'ls -la | head -n 5'
+  mutants:
+    # Full tier: proves the matcher tests catch broken rules. Runs on main
+    # only; a missed mutant fails the job so it shows up, but does not block
+    # the fast-tier job above.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-mutants --locked
+      - run: cargo mutants -f src/matcher.rs -f src/optspec.rs --timeout 120 --jobs 2
