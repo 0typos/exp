@@ -19,7 +19,9 @@ fn scope(tool: Option<&str>, zone: ZoneFilter) -> Scope {
 
 fn run(ex: &Explainer, scope: &Scope, pattern: &str) -> Vec<Hit> {
     let tools = scope.tools(ex.knowledge()).expect("scope resolves");
-    search(ex.store().expect("store"), scope, &tools, pattern).expect("search")
+    search(ex.store().expect("store"), scope, &tools, pattern)
+        .expect("search")
+        .hits
 }
 
 fn indexed() -> Explainer {

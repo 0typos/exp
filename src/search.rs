@@ -205,7 +205,7 @@ pub fn search(
     scope: &Scope,
     tools: &[String],
     pattern: &str,
-) -> Result<Vec<Hit>, SearchError> {
+) -> Result<Results, SearchError> {
     let mut hits: Vec<Hit> = if scope.regex {
         let re = regex::RegexBuilder::new(pattern)
             .case_insensitive(true)
@@ -270,8 +270,16 @@ pub fn search(
         ranked.sort_by_key(|h| (rank_tier(h, &needle), std::cmp::Reverse(h.score)));
         ranked
     };
+    let total = hits.len();
     hits.truncate(scope.limit);
-    Ok(hits)
+    Ok(Results { hits, total })
+}
+
+/// Hits after ranking and truncation, plus how many matched before the limit.
+#[derive(Debug, Clone, Serialize)]
+pub struct Results {
+    pub hits: Vec<Hit>,
+    pub total: usize,
 }
 
 /// Hyphens and spaces are interchangeable when comparing a typed pattern

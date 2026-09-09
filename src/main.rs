@@ -404,20 +404,33 @@ fn search(g: &Global, scope: exp::search::Scope, pattern: &str) -> anyhow::Resul
         }
     }
     let store = ex.store().expect("invariant: cache enabled above");
-    let hits = exp::search::search(store, &scope, &tools, pattern)?;
+    let results = exp::search::search(store, &scope, &tools, pattern)?;
     if g.json {
-        return emit(&format!("{}\n", serde_json::to_string_pretty(&hits)?));
+        return emit(&format!("{}\n", serde_json::to_string_pretty(&results)?));
     }
     let color = use_color(g);
     let mut out = String::new();
-    for h in &hits {
+    for h in &results.hits {
         out.push_str(&exp::search::format_hit(h, color));
         out.push('\n');
     }
-    if hits.is_empty() {
+    emit(&out)?;
+    let indexed = store.indexed_pages()?.len();
+    if results.hits.is_empty() {
         eprintln!("no matches");
+    } else if results.total > results.hits.len() {
+        eprintln!(
+            "showing {} of {} hits; raise --limit or narrow with --tool/--category/--zone",
+            results.hits.len(),
+            results.total
+        );
     }
-    emit(&out)
+    if (scope.all || tools.iter().any(|t| t.ends_with('*'))) && indexed < 500 {
+        eprintln!(
+            "note: only {indexed} page(s) are indexed; run `exp index --all` to search the whole manpath"
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]
