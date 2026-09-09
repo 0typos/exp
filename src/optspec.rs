@@ -15,8 +15,7 @@ pub fn parse_tag(tag: &str) -> Option<OptSpec> {
     let mut seen_option = false;
     for raw in tag.split_whitespace().flat_map(split_alternatives) {
         let tok = raw.trim_end_matches(',');
-        let tok = tok.trim_matches('|');
-        if tok.is_empty() || tok == "or" || tok == "/" {
+        if tok.is_empty() || tok == "or" || tok == "/" || tok == "|" {
             continue;
         }
         if let Some((name, rest)) = split_option(tok) {
@@ -142,8 +141,8 @@ fn split_option(tok: &str) -> Option<(&str, Option<&str>)> {
     {
         return None;
     }
-    let rest = &tok[eq..];
-    Some((&tok[..=eq], (rest.len() > 1).then_some(rest)))
+    // The caller treats a bare `=` like a missing value.
+    Some((&tok[..=eq], Some(&tok[eq..])))
 }
 
 #[cfg(test)]
@@ -246,6 +245,111 @@ mod tests {
         );
         let s = p("-h | -K");
         assert_eq!(s.shorts, ["-h", "-K"]);
+    }
+
+    #[test]
+    fn bracketed_suffix_and_standalone_bracket_are_optional_arguments() {
+        let s = p("--opt[FILE]");
+        assert_eq!(
+            (s.arg_policy, s.arg_name.as_deref()),
+            (ArgPolicy::Optional, Some("FILE"))
+        );
+        let s = p("-o [FILE]");
+        assert_eq!(
+            (s.arg_policy, s.arg_name.as_deref()),
+            (ArgPolicy::Optional, Some("FILE"))
+        );
+        let s = p("--color[=]");
+        assert_eq!(
+            (s.arg_policy, s.arg_name),
+            (ArgPolicy::Optional, None),
+            "an empty name is not an argument name"
+        );
+        let s = p("--width:COLS");
+        assert_eq!(
+            (s.arg_policy, s.arg_name),
+            (ArgPolicy::None, None),
+            "an unknown suffix is ignored"
+        );
+        let s = p("--file=");
+        assert_eq!(
+            s.arg_policy,
+            ArgPolicy::None,
+            "a bare `=` names no argument"
+        );
+    }
+
+    #[test]
+    fn required_beats_optional_and_the_first_name_sticks() {
+        let s = p("-o [FILE], --out=PATH");
+        assert_eq!(s.arg_policy, ArgPolicy::Required);
+        assert_eq!(
+            s.arg_name.as_deref(),
+            Some("FILE"),
+            "the first name wins even when a later spelling upgrades the policy"
+        );
+        let s = p("--out=PATH, -o [FILE]");
+        assert_eq!(
+            s.arg_policy,
+            ArgPolicy::Required,
+            "optional never downgrades required"
+        );
+    }
+
+    #[test]
+    fn find_style_terminators_are_not_argument_names() {
+        let s = p("-exec command {} +");
+        assert_eq!(s.arg_name.as_deref(), Some("command"));
+        let s = p("-newer file ...");
+        assert_eq!(s.arg_name.as_deref(), Some("file"));
+        let s = p("-h | -K");
+        assert_eq!(
+            (s.shorts.clone(), s.arg_policy),
+            (vec!["-h".to_string(), "-K".to_string()], ArgPolicy::None)
+        );
+        let s = p("-a|-b|-c");
+        assert_eq!(s.shorts, ["-a", "-b", "-c"]);
+    }
+
+    #[test]
+    fn word_separators_between_spellings_are_skipped() {
+        for tag in ["-a or -b", "-a / -b", "-a | -b", "-a, -b"] {
+            let s = p(tag);
+            assert_eq!(
+                (s.shorts.clone(), s.arg_policy),
+                (vec!["-a".to_string(), "-b".to_string()], ArgPolicy::None),
+                "{tag}"
+            );
+        }
+    }
+
+    #[test]
+    fn each_find_terminator_alone_is_not_an_argument() {
+        for tag in ["-exec ;", "-exec +", "-exec {}", "-name ..."] {
+            let s = p(tag);
+            assert_eq!(
+                (s.arg_policy, s.arg_name.clone()),
+                (ArgPolicy::None, None),
+                "{tag}"
+            );
+        }
+    }
+
+    #[test]
+    fn key_value_keys_must_be_identifiers() {
+        assert!(parse_tag("1bs=BYTES").is_none(), "keys start with a letter");
+        assert!(
+            parse_tag("b$s=BYTES").is_none(),
+            "keys are alphanumeric, `_`, or `-`"
+        );
+        assert!(parse_tag("=BYTES").is_none(), "keys are not empty");
+        let s = p("if=");
+        assert_eq!(
+            (s.longs.clone(), s.arg_policy),
+            (vec!["if=".to_string()], ArgPolicy::None)
+        );
+        let s = p("conv-x_1=CONVS");
+        assert_eq!(s.longs, ["conv-x_1="]);
     }
 
     #[test]

@@ -1191,6 +1191,75 @@ mod tests {
     }
 
     #[test]
+    fn long_option_abbreviations_must_be_unique_and_at_least_four_chars() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![prose("t [OPTION]")]),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![
+                        opt("--verbose", ArgPolicy::None),
+                        opt("--version", ArgPolicy::None),
+                        opt("--gzip, --gunzip", ArgPolicy::None),
+                        opt("--abc", ArgPolicy::None),
+                    ],
+                ),
+            ],
+        };
+        let conf = |input: &str| {
+            let r = run(&page, "t", input);
+            (r.matches[0].confidence, zone_of(&r.matches[0]))
+        };
+        assert_eq!(
+            conf("--verb"),
+            (Confidence::Medium, 1),
+            "unique prefix resolves"
+        );
+        assert_eq!(
+            conf("--ver"),
+            (Confidence::Low, 0),
+            "ambiguous prefix falls back"
+        );
+        assert_eq!(
+            conf("--g"),
+            (Confidence::Low, 0),
+            "prefixes shorter than four characters are not abbreviations"
+        );
+        assert_eq!(
+            conf("--gu"),
+            (Confidence::Medium, 1),
+            "four characters and unique"
+        );
+        assert_eq!(conf("--gunz"), (Confidence::Medium, 1));
+        assert_eq!(
+            conf("--ab"),
+            (Confidence::Medium, 1),
+            "four characters is the minimum"
+        );
+        // Two spellings of one option sharing a prefix are not ambiguous.
+        let mut page2 = page.clone();
+        page2.zones[1].paragraphs = vec![opt("--gzip, --gz", ArgPolicy::None)];
+        let r = run(&page2, "t", "--gz");
+        assert_eq!(r.matches[0].confidence, Confidence::High, "exact spelling");
+        let r = run(&page2, "t", "--gzi");
+        assert_eq!(
+            r.matches[0].confidence,
+            Confidence::Medium,
+            "prefix of one spelling of one option"
+        );
+        page2.zones[1].paragraphs = vec![opt("--gzip, --gzoo", ArgPolicy::None)];
+        let r = run(&page2, "t", "--gz");
+        assert_eq!(
+            (r.matches[0].confidence, zone_of(&r.matches[0])),
+            (Confidence::Medium, 1),
+            "a prefix of two spellings of the same option is not ambiguous"
+        );
+    }
+
+    #[test]
     fn wrapper_consumes_its_own_operands_before_the_command_starts() {
         let page = Page {
             name: "timeout".into(),
