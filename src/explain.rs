@@ -413,6 +413,23 @@ impl Explainer {
                 }
             }
         }
+        for lookup in &result.key_lookups {
+            let Some(other) = self.page(&lookup.page, None)? else {
+                continue;
+            };
+            let Some(r) = matcher::find_tag_any(&other.page, &lookup.key) else {
+                continue;
+            };
+            push_para(
+                out,
+                &other,
+                lookup.span,
+                SpanKind::OptionArg,
+                Confidence::High,
+                None,
+                Some(r),
+            );
+        }
         if let Some(i) = result.wrapped_at {
             if let Some((cmd, rest)) = args[i..].split_first() {
                 self.explain_command(input, cmd, rest, out)?;

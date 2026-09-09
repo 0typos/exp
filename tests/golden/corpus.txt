@@ -180,3 +180,18 @@ cd	bash(1)	SHELL BUILTIN COMMANDS	cd
 export	bash(1)	SHELL BUILTIN COMMANDS	export
 FOO=1	bash(1)	SHELL BUILTIN COMMANDS	export
 source	bash(1)	SHELL BUILTIN COMMANDS	.
+
+> ssh -o StrictHostKeyChecking=no,ConnectTimeout=5 -oUser=me host
+StrictHostKeyChecking=no,ConnectTimeout=5	ssh(1)	DESCRIPTION	-o
+StrictHostKeyChecking	ssh_config(5)	DESCRIPTION	StrictHostKeyChecking
+ConnectTimeout	ssh_config(5)	DESCRIPTION	ConnectTimeout
+User	ssh_config(5)	DESCRIPTION	User
+
+> mount -o noexec,nosuid /dev/sda1 /mnt
+-o	mount(8)	COMMAND-LINE OPTIONS	--options
+noexec	mount(8)	FILESYSTEM-INDEPENDENT MOUNT OPTIONS / Generic Mount Options	noexec
+nosuid	mount(8)	FILESYSTEM-INDEPENDENT MOUNT OPTIONS / Generic Mount Options	nosuid
+
+> git -c core.fileMode=false log
+-c	git(1)	OPTIONS	-c
+core.fileMode	git-config(1)	CONFIGURATION FILE / Variables	core.fileMode

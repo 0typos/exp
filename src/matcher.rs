@@ -57,6 +57,15 @@ pub struct MatchResult {
     pub subcommand_at: Option<usize>,
     /// `[start, end)` arg ranges that form commands after `-exec`-style options.
     pub exec_ranges: Vec<(usize, usize)>,
+    /// Keys inside option arguments to explain from another page.
+    pub key_lookups: Vec<KeyLookup>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyLookup {
+    pub page: String,
+    pub span: Span,
+    pub key: String,
 }
 
 struct Loc {
@@ -224,6 +233,27 @@ pub fn find_bare(page: &Page, kind: ZoneKind, word: &str) -> Option<ParaRef> {
     })
 }
 
+/// A tagged paragraph anywhere in the page whose tag starts with `word`,
+/// compared case-insensitively (ssh_config keys are case-insensitive).
+pub fn find_tag_any(page: &Page, word: &str) -> Option<ParaRef> {
+    let mut loose = None;
+    for (zi, z) in page.zones.iter().enumerate() {
+        for (pi, p) in z.paragraphs.iter().enumerate() {
+            let Some(first) = p.tag.as_deref().and_then(|t| t.split_whitespace().next()) else {
+                continue;
+            };
+            let first = first.trim_end_matches([',', '=']);
+            if first == word {
+                return Some(ParaRef { zone: zi, para: pi });
+            }
+            if loose.is_none() && first.eq_ignore_ascii_case(word) {
+                loose = Some(ParaRef { zone: zi, para: pi });
+            }
+        }
+    }
+    loose
+}
+
 /// The NAME paragraph, for the command word itself.
 pub fn name_paragraph(page: &Page) -> Option<ParaRef> {
     page.zones
@@ -297,6 +327,42 @@ impl Matcher<'_> {
             confidence,
             label: None,
         });
+    }
+
+    /// If `loc_id`'s option has an argument lookup rule, split the argument
+    /// text into `Key[=value]` items and record each key's span.
+    fn record_key_lookups(&mut self, loc_id: usize, arg_span: Span) {
+        let spec = &self.idx.locs[loc_id].spec;
+        let Some(rule) = self
+            .rules
+            .arg_lookups
+            .iter()
+            .find(|l| spec.spellings().any(|s| s == l.option))
+        else {
+            return;
+        };
+        let text = &self.input[arg_span.start..arg_span.end];
+        let mut pos = arg_span.start;
+        for item in text.split(rule.separator.as_str()) {
+            let key_len = item.find('=').unwrap_or(item.len());
+            let key = item[..key_len].trim();
+            if !key.is_empty()
+                && key
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+            {
+                let start = pos + item.len() - item.trim_start().len();
+                self.result.key_lookups.push(KeyLookup {
+                    page: rule.page.clone(),
+                    span: Span {
+                        start,
+                        end: start + key.len(),
+                    },
+                    key: key.to_string(),
+                });
+            }
+            pos += item.len() + rule.separator.len();
+        }
     }
 
     fn unknown_option(&mut self, span: Span) {
@@ -496,11 +562,33 @@ impl Matcher<'_> {
         let r = self.idx.locs[loc_id].r;
         let policy = self.idx.locs[loc_id].spec.arg_policy;
         self.push(w.span, MatchKind::Option, Some(r), confidence);
-        if inline_value.is_none() && policy == ArgPolicy::Required && i + 1 < args.len() {
+        if let Some(value) = inline_value {
+            let raw = &self.input[w.span.start..w.span.end];
+            if raw == v {
+                let start = w.span.end - value.len();
+                self.record_key_lookups(
+                    loc_id,
+                    Span {
+                        start,
+                        end: w.span.end,
+                    },
+                );
+            }
+            return i + 1;
+        }
+        if policy == ArgPolicy::Required && i + 1 < args.len() {
             self.push(args[i + 1].span, MatchKind::OptionArg, Some(r), confidence);
+            self.record_key_lookups_for_word(loc_id, &args[i + 1]);
             return i + 2;
         }
         i + 1
+    }
+
+    /// Lookups need byte offsets into the input, so only unquoted words qualify.
+    fn record_key_lookups_for_word(&mut self, loc_id: usize, w: &Word) {
+        if self.input[w.span.start..w.span.end] == w.value {
+            self.record_key_lookups(loc_id, w.span);
+        }
     }
 
     /// Unique prefix among double-dash long options.
@@ -563,10 +651,14 @@ impl Matcher<'_> {
                         w.span
                     };
                     self.push(rest_span, MatchKind::OptionArg, Some(r), base_conf);
+                    if per_char {
+                        self.record_key_lookups(l, rest_span);
+                    }
                     break;
                 }
                 ArgPolicy::Required if i + 1 < args.len() => {
                     self.push(args[i + 1].span, MatchKind::OptionArg, Some(r), base_conf);
+                    self.record_key_lookups_for_word(l, &args[i + 1]);
                     next = i + 2;
                     break;
                 }
@@ -806,6 +898,36 @@ mod tests {
             ],
             "only `a` is a bare tag; `aux` has unknown letters and `*` is not a word"
         );
+    }
+
+    #[test]
+    fn key_value_arguments_record_lookups_with_key_spans() {
+        let page = Page {
+            name: "ssh".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Options,
+                "OPTIONS",
+                vec![opt("-o option", ArgPolicy::Required)],
+            )],
+        };
+        let toml = "[commands.ssh]\narg_lookups = [{ option = \"-o\", page = \"ssh_config\" }]\n";
+        let input = "-o StrictHostKeyChecking=no,Port=22 -oUser=me";
+        let r = run_with(&page, "ssh", input, toml);
+        let keys: Vec<(&str, &str)> = r
+            .key_lookups
+            .iter()
+            .map(|k| (k.key.as_str(), &input[k.span.start..k.span.end]))
+            .collect();
+        assert_eq!(
+            keys,
+            vec![
+                ("StrictHostKeyChecking", "StrictHostKeyChecking"),
+                ("Port", "Port"),
+                ("User", "User")
+            ]
+        );
+        assert!(r.key_lookups.iter().all(|k| k.page == "ssh_config"));
     }
 
     #[test]

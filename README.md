@@ -45,7 +45,7 @@ exsh -- find . -name '*.log' -exec rm {} \;
 fc -ln -1 | exsh                          # explain the previous command
 exsh --json 'rsync -avz --delete src/ dst/'
 exsh page rsync                           # dump what was extracted from rsync(1)
-exsh index --all                          # warm the cache for every page on the manpath
+exsh index --all --report                 # warm the cache; list pages whose extraction looks incomplete
 exsh search --tool rsync checksum         # search option paragraphs
 exsh search --all --zone any --regex 'delet(e|ion)'
 ```
@@ -85,9 +85,13 @@ Flags:
    `systemctl`, legacy `tar xzvf`, BSD `ps aux`, chmod modes, arity
    overrides, where builtins live). Drop a `commands.toml` or `shell.toml`
    in `$XDG_CONFIG_HOME/exsh/` to override entries per command.
-7. Bash builtins (`cd`, `export`, `source`, ...) with no page of their own
+7. Option arguments that are lists of keys (`ssh -o StrictHostKeyChecking=no`,
+   `mount -o noexec`, `git -c core.fileMode=false`) get a second span per
+   key, explained from the page that documents the keys (ssh_config(5),
+   mount(8), git-config(1)). Declared per option in `commands.toml`.
+8. Bash builtins (`cd`, `export`, `source`, ...) with no page of their own
    are explained from the SHELL BUILTIN COMMANDS section of bash(1).
-8. If fish completions are installed, `complete -c tool -s x -r` lines
+9. If fish completions are installed, `complete -c tool -s x -r` lines
    fill in argument policies for options whose page text omits the
    argument. They never override what the page says.
 

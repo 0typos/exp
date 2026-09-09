@@ -72,9 +72,6 @@ exec_terminators = [";", "+"]
 
 # ---- subcommand routing ---------------------------------------------
 
-[commands.git]
-subcommand_page = "git-{sub}"
-
 [commands.docker]
 subcommand_page = "docker-{sub}"
 
@@ -108,6 +105,27 @@ operand_patterns = [
 operand_patterns = [
   { regex = '^[^:]+(:[^:]*)?$', zone = "description", contains = "OWNER", label = "owner spec" },
 ]
+
+# ---- option arguments documented in another page ----------------------
+# `ssh -o StrictHostKeyChecking=no`: the key is a tagged paragraph in
+# ssh_config(5). Items are split on `separator` (default `,`) and the
+# part before `=` is looked up.
+
+[commands.ssh]
+arg_lookups = [{ option = "-o", page = "ssh_config" }]
+
+[commands.scp]
+arg_lookups = [{ option = "-o", page = "ssh_config" }]
+
+[commands.sftp]
+arg_lookups = [{ option = "-o", page = "ssh_config" }]
+
+[commands.mount]
+arg_lookups = [{ option = "-o", page = "mount" }]
+
+[commands.git]
+subcommand_page = "git-{sub}"
+arg_lookups = [{ option = "-c", page = "git-config" }]
 
 # ---- shell builtins ---------------------------------------------------
 # A command with no page of its own is looked up as a tagged paragraph in

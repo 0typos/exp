@@ -135,6 +135,17 @@ with docker(1). `builtins.1` is a `.so` redirect to bash(1); the resolved
 name (`builtins`) differs from the command (`cd`), which is the signal to
 look the command up as a tagged paragraph instead of a page.
 
+## Keys inside option arguments
+
+`ssh -o Key=value`, `mount -o a,b`, and `git -c key=val` share one shape:
+an option argument is a separator-joined list of items whose keys are
+tagged paragraphs in some page. `arg_lookups` in `commands.toml` names
+the option, the page, and the separator. The matcher records a span for
+each key (only when the word is unquoted, so byte offsets are exact) and
+the explainer resolves the page and looks the key up as a tag anywhere in
+it, case-insensitively, exact case preferred. The whole argument keeps
+its span to the option paragraph; the key spans nest inside it.
+
 ## Builtins
 
 A command without a page of its own is looked up as a bare-word tag in
@@ -153,11 +164,32 @@ to upgrade `none` to `required`; an argument the page documents is never
 overridden. The rules are applied at match time, not stored in the cache,
 so a changed completion file needs no cache invalidation.
 
+## Extraction health, measured
+
+`exsh index --all --report` over this Fedora host (2026-09-08, 21,716
+pages) after the survey-driven fixes:
+
+| check | pages | what they are |
+| --- | --- | --- |
+| listed on disk but unreadable or unresolvable | 7 | corrupt gzip (Java), `.so` to pages that no longer exist |
+| no NAME zone | 21 | Sphinx/pandoc docs that start with prose, stap function stubs |
+| fewer than two paragraphs | 12 | pod2man stubs that really are one paragraph |
+| sections 1/8 with options in SYNOPSIS but no option paragraph | 154 | options described in prose (attr, cups, devlink, clevis) |
+
+Before the fixes the first three rows were 8,586, 287 and 278: the
+resolver did not know suffixed sections (`3ssl`, `3const`), the macro
+definition terminator written as `.  .` swallowed every asciidoctor page,
+and `.sp`-separated tags (util-linux) never became paragraphs. The
+remaining rows are not parser failures, so the rendered-text fallback
+from the brief is shelved: rendering would not invent structure that the
+source does not have. Re-run the report after upgrading the extractor;
+the numbers above are the baseline.
+
 ## Not done yet
 
-- Rendered-text fallback for pages the groff parser cannot follow.
+- Rendered-text fallback for pages the groff parser cannot follow
+  (shelved; see the measurements above).
 - `help` topic text for builtins when bash(1) is missing.
-- `ssh -o` values from ssh_config(5).
 - explainshell.com parity check by hand: the site blocks non-browser
   clients from the build host; the golden corpus was checked against the
   fixture page text instead.

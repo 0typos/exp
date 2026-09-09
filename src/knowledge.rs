@@ -62,6 +62,26 @@ pub struct CommandRules {
     pub bare_shorts: bool,
     #[serde(default)]
     pub operand_patterns: Vec<OperandPattern>,
+    /// Options whose argument is a list of `Key[=value]` items documented
+    /// as tagged paragraphs in another page (`ssh -o`, `mount -o`, `git -c`).
+    #[serde(default)]
+    pub arg_lookups: Vec<ArgLookup>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgLookup {
+    /// Any documented spelling of the option.
+    pub option: String,
+    /// Page whose tags name the keys.
+    pub page: String,
+    /// Item separator inside the argument; `,` by default.
+    #[serde(default = "default_separator")]
+    pub separator: String,
+}
+
+fn default_separator() -> String {
+    ",".to_string()
 }
 
 #[derive(Debug, Clone, Deserialize)]
