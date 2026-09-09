@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Record the tutorial demos as narrated asciinema casts and render GIFs.
+
+Each demo is a list of steps. A step starting with `# ` is typed as a
+comment and paused on; anything else is typed at a human pace, held,
+executed, and followed by a pause. Runs against the vendored fixture
+pages so recordings are reproducible on any machine.
+
+    docs/demos/record            # every demo: *.cast and *.gif
+    docs/demos/record 01 03      # a subset
+    docs/demos/record --no-gif   # casts only
+    docs/demos/record --render   # re-render gifs from existing casts
+
+Needs target/release/exp, asciinema, and (for gifs) agg.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+EXP = ROOT / "target" / "release" / "exp"
+FIXTURES = ROOT / "tests" / "fixtures" / "man"
+FISH = ROOT / "tests" / "fixtures" / "fish" / "completions"
+
+COLS, ROWS = 100, 34
+TYPE_DELAY = 0.035
+COMMENT_PAUSE = 1.8
+PRE_RUN = 1.0
+POST_RUN = 2.6
+IDLE_LIMIT = 4
+
+DEMOS: dict[str, list[str]] = {
+    "01-explain": [
+        "# explain a command line: every token points at the paragraph that documents it",
+        "exp 'tar -xzvf a.tgz'",
+        "# grouped shorts expand; -f consumes its argument; wrappers recurse into the wrapped command",
+        "exp 'sudo xargs -0 rm -f < list.txt'",
+    ],
+    "02-pipeline": [
+        "# shell grammar is explained natively: pipes, redirects, lists, substitutions",
+        "exp 'git log --oneline | head -n 5 > out.txt'",
+        "# find -exec hands the rest of the expression to rm; \\; is part of -exec",
+        "exp \"find . -name '*.log' -exec rm {} \\;\"",
+    ],
+    "03-ugly-tail": [
+        "# non-getopt grammars are data, not code: BSD ps, dd's key=value, chmod modes",
+        "exp 'ps aux'",
+        "exp 'dd if=/dev/zero of=out.img bs=4M count=10'",
+        "# keys inside an option argument resolve to the page that documents them",
+        "exp 'ssh -p 2222 -o StrictHostKeyChecking=no user@host'",
+    ],
+    "04-formats": [
+        "# the same explanation as plain text, markdown, or JSON",
+        "exp --format text 'rsync -avz --delete src/ dst/'",
+        "exp --format markdown 'rsync -avz --delete src/ dst/'",
+        "exp --json 'rsync -avz --delete src/ dst/' | jq -c '.spans[] | [.text, .kind, .footnote]'",
+    ],
+    "05-search": [
+        "# search the extracted corpus: one tool, a category, or everything indexed",
+        "exp search --tool rsync checksum",
+        "exp categories",
+        "exp search --category archive exclude",
+        "exp search --tool grep --zone any --regex 'binary file'",
+        "exp search --tool tar --fuzzy 'exclde vcs'",
+    ],
+}
+
+
+def type_line(text: str) -> None:
+    for ch in text:
+        sys.stdout.write(ch)
+        sys.stdout.flush()
+        time.sleep(TYPE_DELAY)
+
+
+def prompt() -> None:
+    sys.stdout.write("\x1b[1;36m$\x1b[0m ")
+    sys.stdout.flush()
+
+
+def play(name: str) -> None:
+    """Type and run one demo inside the recording pty."""
+    env = dict(os.environ)
+    env["PATH"] = f"{EXP.parent}:{env.get('PATH', '')}"
+    env["XDG_CACHE_HOME"] = str(HERE / ".cache")
+    env["MANPATH"] = str(FIXTURES)
+    env["XDG_DATA_DIRS"] = str(FISH.parents[1])
+    time.sleep(0.6)
+    for step in DEMOS[name]:
+        prompt()
+        if step.startswith("# "):
+            sys.stdout.write("\x1b[2m")
+            type_line(step)
+            sys.stdout.write("\x1b[0m\n")
+            sys.stdout.flush()
+            time.sleep(COMMENT_PAUSE)
+            continue
+        type_line(step)
+        time.sleep(PRE_RUN)
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+        subprocess.run(["bash", "-c", step], env=env, check=False)
+        time.sleep(POST_RUN)
+    prompt()
+    time.sleep(1.2)
+    sys.stdout.write("\n")
+
+
+def record(name: str) -> None:
+    cast = HERE / f"{name}.cast"
+    cmd = [
+        "asciinema",
+        "rec",
+        "--overwrite",
+        "--cols",
+        str(COLS),
+        "--rows",
+        str(ROWS),
+        "--idle-time-limit",
+        str(IDLE_LIMIT),
+        "--command",
+        f"{sys.executable} {__file__} --play {name}",
+        str(cast),
+    ]
+    env = dict(os.environ, TERM="xterm-256color", COLUMNS=str(COLS), LINES=str(ROWS))
+    subprocess.run(cmd, check=True, env=env)
+
+
+def render(name: str) -> None:
+    agg = shutil.which("agg")
+    if agg is None:
+        sys.exit("agg is required for gifs: cargo install --locked agg")
+    cast = HERE / f"{name}.cast"
+    gif = HERE / f"{name}.gif"
+    subprocess.run(
+        [
+            agg,
+            "--cols",
+            str(COLS),
+            "--rows",
+            str(ROWS),
+            "--font-size",
+            "15",
+            "--font-family",
+            "JetBrainsMono Nerd Font Mono,DejaVu Sans Mono",
+            "--speed",
+            "1.15",
+            "--theme",
+            # bg, fg, then the 16 ANSI colours (brand palette for 1-6 and 9-14)
+            "0e1020,f8fafc,1b1f33,ff5f57,34d399,fbbf24,7dd3fc,a78bfa,f472b6,cbd5e1,"
+            "3a4266,ff7b73,6ee7b7,fde68a,bae6fd,c4b5fd,f9a8d4,ffffff",
+            str(cast),
+            str(gif),
+        ],
+        check=True,
+    )
+
+
+def main(argv: list[str]) -> None:
+    if len(argv) >= 2 and argv[0] == "--play":
+        play(argv[1])
+        return
+    no_gif = "--no-gif" in argv
+    render_only = "--render" in argv
+    wanted = [a for a in argv if not a.startswith("--")]
+    names = [n for n in DEMOS if not wanted or any(n.startswith(w) for w in wanted)]
+    if not names:
+        sys.exit(f"no demo matches {wanted}")
+    if not render_only:
+        if not EXP.exists():
+            sys.exit("build first: cargo build --release")
+        if shutil.which("asciinema") is None:
+            sys.exit("asciinema is not installed")
+        shutil.rmtree(HERE / ".cache", ignore_errors=True)
+        for n in names:
+            print(f"recording {n}", file=sys.stderr)
+            record(n)
+        shutil.rmtree(HERE / ".cache", ignore_errors=True)
+    if not no_gif:
+        for n in names:
+            print(f"rendering {n}.gif", file=sys.stderr)
+            render(n)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

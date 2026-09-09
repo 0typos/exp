@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t d">
+  <title id="t">exp mark</title>
+  <desc id="d">A terminal tile with a command line whose tokens are underlined in colour and pointed at by numbered footnotes.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B1F33"/>
+      <stop offset="1" stop-color="#0E1020"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="44" fill="url(#bg)"/>
+  <circle cx="40" cy="38" r="6" fill="#FF5F57"/>
+  <circle cx="60" cy="38" r="6" fill="#FEBC2E"/>
+  <circle cx="80" cy="38" r="6" fill="#28C840"/>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="34" font-weight="700">
+    <text x="36" y="118" fill="#7DD3FC">$</text>
+    <text x="66" y="118" fill="#F8FAFC">tar</text>
+    <text x="134" y="118" fill="#A78BFA">-x</text>
+    <text x="176" y="118" fill="#34D399">z</text>
+    <text x="198" y="118" fill="#FBBF24">f</text>
+  </g>
+  <g stroke-width="5" stroke-linecap="round">
+    <line x1="66" y1="130" x2="124" y2="130" stroke="#F8FAFC" opacity="0.5"/>
+    <line x1="134" y1="130" x2="172" y2="130" stroke="#A78BFA"/>
+    <line x1="176" y1="130" x2="194" y2="130" stroke="#34D399"/>
+    <line x1="198" y1="130" x2="218" y2="130" stroke="#FBBF24"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="700">
+    <text x="134" y="168" fill="#A78BFA">1</text>
+    <text x="176" y="168" fill="#34D399">2</text>
+    <text x="198" y="168" fill="#FBBF24">3</text>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" fill="#94A3B8">
+    <text x="36" y="206">[1] extract files</text>
+    <text x="36" y="228">[2] filter through gzip</text>
+  </g>
+</svg>

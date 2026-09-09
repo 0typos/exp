@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-labelledby="t d">
+  <title id="t">exp: explain any command line from the man pages you have</title>
+  <desc id="d">The exp mark beside the project name and tagline on a dark banner.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B1F33"/>
+      <stop offset="0.55" stop-color="#0E1020"/>
+      <stop offset="1" stop-color="#141a2e"/>
+    </linearGradient>
+    <linearGradient id="bgtile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#252A45"/>
+      <stop offset="1" stop-color="#151830"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="300" rx="28" fill="url(#bg)"/>
+  <g transform="translate(64 46)">
+    <rect width="208" height="208" rx="36" fill="url(#bgtile)" stroke="#2E3555" stroke-width="2"/>
+    <circle cx="32" cy="30" r="5" fill="#FF5F57"/>
+    <circle cx="48" cy="30" r="5" fill="#FEBC2E"/>
+    <circle cx="64" cy="30" r="5" fill="#28C840"/>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="28" font-weight="700">
+      <text x="28" y="96" fill="#7DD3FC">$</text>
+      <text x="52" y="96" fill="#F8FAFC">tar</text>
+      <text x="108" y="96" fill="#A78BFA">-x</text>
+      <text x="142" y="96" fill="#34D399">z</text>
+      <text x="160" y="96" fill="#FBBF24">f</text>
+    </g>
+    <g stroke-width="4" stroke-linecap="round">
+      <line x1="52" y1="106" x2="100" y2="106" stroke="#F8FAFC" opacity="0.5"/>
+      <line x1="108" y1="106" x2="138" y2="106" stroke="#A78BFA"/>
+      <line x1="142" y1="106" x2="156" y2="106" stroke="#34D399"/>
+      <line x1="160" y1="106" x2="176" y2="106" stroke="#FBBF24"/>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="700">
+      <text x="108" y="138" fill="#A78BFA">1</text>
+      <text x="142" y="138" fill="#34D399">2</text>
+      <text x="160" y="138" fill="#FBBF24">3</text>
+    </g>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#94A3B8">
+      <text x="28" y="170">[1] extract files</text>
+      <text x="28" y="188">[2] filter through gzip</text>
+    </g>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="320" y="128" font-size="84" font-weight="700" fill="#F8FAFC">exp</text>
+    <text x="320" y="176" font-size="26" fill="#CBD5E1">every token, explained from the man pages you have</text>
+    <text x="320" y="222" font-size="20" fill="#7DD3FC">local-first · deterministic · no network, no model</text>
+  </g>
+</svg>

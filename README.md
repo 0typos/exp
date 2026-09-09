@@ -1,160 +1,231 @@
-# exp
+<p align="center">
+  <img src="assets/brand/exp-hero.svg" width="920" alt="exp: every token, explained from the man pages you have">
+</p>
 
-Explain a shell command line from the man pages installed on this machine.
-Every token is matched to the paragraph that documents it. No network, no
-model, no bundled database: the answer describes the version of each tool
-you actually have.
+<p align="center">
+  <a href="https://github.com/0typos/exp/actions/workflows/ci.yml"><img src="https://github.com/0typos/exp/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/local--first-no%20network-7DD3FC?style=flat-square" alt="Local first">
+  <img src="https://img.shields.io/badge/pages-man(7)%20%2B%20mdoc(7)-A78BFA?style=flat-square" alt="man and mdoc">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-34D399?style=flat-square" alt="MIT"></a>
+</p>
 
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#first-explanation">First explanation</a> ·
+  <a href="#search-the-corpus">Search</a> ·
+  <a href="docs/tutorial.md">Tutorial</a> ·
+  <a href="DESIGN.md">Design</a>
+</p>
+
+> **The man page already knows. `exp` finds the paragraph.**
+
+`exp` explains a shell command line by matching every token to the exact
+paragraph that documents it in the man pages installed on your machine.
+Deterministic, offline, no model, no bundled database: the answer
+describes the version of each tool you actually have.
+
+## At a glance
+
+| 🔍 Every token | 📖 Your pages | 🧾 Provenance |
+|---|---|---|
+| Grouped shorts, `--opt=val`, abbreviations, `--`, wrappers, subcommands, shell grammar | Resolved with `man -w` semantics, man(7) and mdoc(7) parsed from source | Page, section, zone, paragraph for every span; stable JSON |
+
+## See it work
+
+<p align="center">
+  <img src="docs/demos/01-explain.gif" width="820" alt="exp explaining tar -xzvf a.tgz and sudo xargs -0 rm -f">
+</p>
+
+<p align="center">
+  <sub>Grouped shorts, an option argument, and a wrapper chain. <a href="docs/tutorial.md">Follow the tutorial</a> or <a href="docs/demos/01-explain.cast">play the cast</a>.</sub>
+</p>
+
+## Install
+
+```console
+cargo install --git https://github.com/0typos/exp --locked
 ```
-$ exp 'tar -xzvf a.tgz'
+
+Or from a checkout with `cargo install --path .`. A Rust toolchain is the
+only requirement; SQLite is bundled. Pages compressed with xz, bzip2, or
+zstd are decompressed through the matching command line tool, gzip
+in-process.
+
+## First explanation
+
+```console
+exp 'tar -xzvf a.tgz'
+```
+
+```text
 tar -xzvf a.tgz
 1   2 3 5 5
        4
 
-[1] tar(1) §NAME — tar - an archiving utility
-[2] tar(1) §DESCRIPTION / Operation mode — -x, --extract, --get
-    Extract files from an archive. Arguments are optional. When given, they
-    specify names of the archive members to be extracted.
-[3] tar(1) §OPTIONS / Compression options — -z, --gzip, --gunzip, --ungzip
-    Filter the archive through gzip(1).
-[4] tar(1) §OPTIONS / Informative output — -v, --verbose
-    Verbosely list files processed. ...
-[5] tar(1) §OPTIONS / Device selection and switching — -f, --file=ARCHIVE
-    Use archive file or device ARCHIVE. ...
+┌───┬───────┬──────────────────────────────────────┬────────────────────────────────────────┐
+│ # │ token │ source                               │ explanation                            │
+├───┼───────┼──────────────────────────────────────┼────────────────────────────────────────┤
+│ 1 │ tar   │ tar(1) §NAME                         │ tar - an archiving utility             │
+├───┼───────┼──────────────────────────────────────┼────────────────────────────────────────┤
+│ 2 │ -x    │ tar(1) §DESCRIPTION / Operation mode │ -x, --extract, --get                   │
+│   │       │                                      │ Extract files from an archive. …       │
+├───┼───────┼──────────────────────────────────────┼────────────────────────────────────────┤
+│ 5 │ f     │ tar(1) §OPTIONS / Device selection   │ -f, --file=ARCHIVE                     │
+│   │ a.tgz │ and switching                        │ Use archive file or device ARCHIVE. …  │
+└───┴───────┴──────────────────────────────────────┴────────────────────────────────────────┘
 ```
 
-The numbers under the command line are footnotes. Several spans can share
-a footnote (an option and the argument it consumes both point at the same
-paragraph). Spans are underlined and coloured on a terminal.
+Every span is underlined and coloured on a terminal; the ruler puts its
+footnote number under the span. Spans that point at the same paragraph
+share a row (`f` and the archive it names).
 
-## Install
+Quote the whole line. Unquoted words also work, but `exp`'s own flags
+must then come first or after `--`:
 
-```
-cargo install --path .
-```
-
-Requires a Rust toolchain. SQLite is bundled. Pages compressed with xz,
-bzip2, or zstd are decompressed through the matching command line tool;
-gzip is handled in-process.
-
-## Usage
-
-```
+```console
 exp 'git log --oneline | head -n 5 > out.txt'
-exp -- find . -name '*.log' -exec rm {} \;
-fc -ln -1 | exp                          # explain the previous command
-exp --json 'rsync -avz --delete src/ dst/'
-exp page rsync                           # dump what was extracted from rsync(1)
-exp index --all --report                 # warm the cache; list pages whose extraction looks incomplete
-exp search --tool rsync checksum         # search option paragraphs
-exp search --all --zone any --regex 'delet(e|ion)'
+exp --format text -- find . -name '*.log' -exec rm {} \;
+fc -ln -1 | exp                                   # the previous command
 ```
 
-Quoting the whole command line is the reliable form. Unquoted words also
-work, but flags that exp itself understands (`--json`, `--no-color`)
-must come before the command line or after `--`.
+<details>
+<summary><strong>Explain the last command from your shell</strong></summary>
 
-Flags:
+fish:
 
-| flag | meaning |
-| --- | --- |
-| `--format pretty\|text\|json\|markdown` | `pretty` (default) is the highlighted line plus a table; `text` is the line, a ruler, and plain footnotes; `markdown` is a table for notes and issues |
-| `--json` | shorthand for `--format json`: spans with byte offsets, footnotes with full provenance |
-| `--no-color`, `--color=never|always|auto`, `NO_COLOR` | colour control; auto detects a tty |
-| `--manpath DIR` | search only this manual root (repeatable) |
-| `--cache FILE`, `--no-cache` | cache location, or skip the cache |
-
-## How it works
-
-1. `tree-sitter-bash` parses the line. Byte ranges from the tree are the
-   spans in the output.
-2. For each simple command, the page is resolved with `man -w` semantics
-   (`$MANPATH`, or `$PATH`-derived roots plus the system defaults; the
-   `$MANSECT` order). `.so` redirects are followed.
-3. The groff source is parsed directly. man(7) pages: `.SH`/`.SS` become
-   zones, `.TP`/`.IP`/`.HP` and docbook-style `.PP` + `.RS` blocks become
-   tagged paragraphs. mdoc(7) pages: `.Sh`/`.Ss`, `.Bl -tag` with
-   `.It Fl ...` items. Tags are parsed into option specs (short and long
-   spellings, argument policy, argument name).
-4. Extracted pages are cached in SQLite (`$XDG_CACHE_HOME/exp/cache.sqlite`)
-   with an FTS5 index; a page is re-extracted when its mtime or hash changes.
-5. The matcher walks the argument words: grouped shorts, `--opt=val`,
-   `--opt val`, `-oVAL`, unique long-option abbreviations, `--`, lone `-`.
-   Unmatched words fall back to the SYNOPSIS at low confidence.
-6. Special knowledge is data in `knowledge/*.toml` (wrappers such as
-   `sudo`/`xargs`/`find -exec`, subcommand routing for `git`/`docker`/
-   `systemctl`, legacy `tar xzvf`, BSD `ps aux`, chmod modes, arity
-   overrides, where builtins live). Drop a `commands.toml` or `shell.toml`
-   in `$XDG_CONFIG_HOME/exp/` to override entries per command.
-7. Option arguments that are lists of keys (`ssh -o StrictHostKeyChecking=no`,
-   `mount -o noexec`, `git -c core.fileMode=false`) get a second span per
-   key, explained from the page that documents the keys (ssh_config(5),
-   mount(8), git-config(1)). Declared per option in `commands.toml`.
-8. Bash builtins (`cd`, `export`, `source`, ...) with no page of their own
-   are explained from the SHELL BUILTIN COMMANDS section of bash(1).
-9. If fish completions are installed, `complete -c tool -s x -r` lines
-   fill in argument policies for options whose page text omits the
-   argument. They never override what the page says.
-
-See [DESIGN.md](DESIGN.md) for decisions and their reasons.
-
-## Search
-
-`exp search` queries whatever has been indexed (explain indexes pages as a
-side effect; `exp index` does it ahead of time).
-
+```fish
+function explain --description 'explain the last command'
+    exp (history --max 1)
+end
+funcsave explain
 ```
+
+bash or zsh:
+
+```sh
+alias explain='fc -ln -1 | exp'
+```
+
+</details>
+
+## Choose a format
+
+| `--format` | for |
+|---|---|
+| `pretty` (default) | the terminal: highlighted line, ruler, box table wrapped to the width |
+| `text` | pagers and plain logs: ruler plus footnotes, blank line between them |
+| `markdown` | issues and notes: the command in a code block and a table |
+| `json` (or `--json`) | tooling: byte offsets, kinds, confidence, full provenance; the snapshot format |
+
+```console
+exp --format markdown 'rsync -avz --delete src/ dst/'
+exp --json 'ps aux' | jq '.footnotes[].source | select(.type=="page") | .tag'
+```
+
+<p align="center">
+  <img src="docs/demos/04-formats.gif" width="820" alt="text, markdown and JSON output">
+</p>
+
+## Search the corpus
+
+Explaining fills a SQLite cache with every paragraph it extracted, FTS5
+indexed. Search it by tool, by category, or across everything:
+
+```console
+exp search --tool rsync checksum
+exp search --category archive exclude
+exp search --category network --regex '^--proxy'
+exp search --tool tar --fuzzy 'exclde vcs'
+exp search --all --zone any 'follow symlinks'
+exp index --all --report          # index the whole manpath; list pages that extracted badly
+```
+
+```text
 $ exp search --tool rsync checksum
 rsync(1) §OPTIONS  -c, --checksum — --[checksum], -c
 rsync(1) §OPTIONS  --checksum-seed — --[checksum]-seed=NUM
-rsync(1) §OPTIONS — …can be customized by setting the environment variable RSYNC_[checksum]_LIST…
 ```
 
-Scope with `--tool NAME` (repeatable), `--category NAME`, or `--all`;
-pick a zone with `--zone options|description|synopsis|examples|any`
-(default `options`). Match modes: FTS5 (default), `--regex`, `--fuzzy`.
+`exp categories` lists the shipped groups (archive, files, text,
+network, processes, shell, git, containers, packages). A member ending
+in `*` covers subcommand pages (`git-*`). Add your own in
+`~/.config/exp/categories.toml`.
 
-Categories group tools so one search covers, say, every archive or
-network tool. `exp categories` lists them; a member ending in `*` matches
-every page with that prefix (`git-*`). Add your own in
-`$XDG_CONFIG_HOME/exp/categories.toml`:
+<p align="center">
+  <img src="docs/demos/05-search.gif" width="820" alt="search by tool, category, regex and fuzzy match">
+</p>
 
-```toml
-[categories]
-backup = ["restic", "borg", "rsync", "tar"]
-```
+## The ugly tail
 
-```
-$ exp search --category archive 'exclude'
-tar(1) §OPTIONS / File name transformations  --exclude=PATTERN — --[exclude]=PATTERN
-...
-```
+Real command lines are not all `getopt`. These are data in
+[`knowledge/commands.toml`](knowledge/commands.toml), overridable per
+command in `~/.config/exp/commands.toml`:
 
-## Status
+| case | example | what happens |
+|---|---|---|
+| wrappers | `sudo xargs -0 rm -f`, `env FOO=1 timeout 5s nice -n 10 ls` | the wrapped command gets its own page, recursively |
+| `find -exec` | `find . -name '*.log' -exec rm {} \;` | everything up to `\;` or `+` is a command |
+| subcommands | `git log`, `docker run`, `systemctl start` | routed to git-log(1), docker-run(1), or the COMMANDS section |
+| legacy bundles | `tar xzvf a.tgz`, `ps aux` | expanded per letter against the page's bare tags |
+| key=value | `dd bs=4M`, `ssh -o StrictHostKeyChecking=no`, `git -c core.fileMode=false` | `bs=` matched directly; keys inside arguments resolved from ssh_config(5) or git-config(1) |
+| modes | `chmod u+x,go-w`, `chmod 0644` | operand patterns pick the paragraph that documents the syntax |
+| builtins | `cd -P`, `export FOO=1`, `source x` | from bash(1)'s SHELL BUILTIN COMMANDS |
+| ambiguous arity | a page that omits an option's argument | fish completions fill it in when installed |
 
-| milestone | state |
-| --- | --- |
-| M0 skeleton, parse, page resolution, `exp page` | done |
-| M1 extraction (man7 + mdoc7), SQLite cache, single-command matcher | done |
-| M2 full shell grammar, wrapper recursion, subcommand routing | done |
-| M3 ugly-tail golden corpus (dd, legacy tar, ps BSD/GNU, chmod modes, find expressions, ssh -o) | done; `tests/golden/corpus.txt`, checked against page text (explainshell.com was unreachable from the build host, see the corpus header) |
-| M4 search, bulk index, bash builtins, fish completion mining | done |
-| Stretch: ratatui mode, opt-in archive fetch | not started |
+<p align="center">
+  <img src="docs/demos/03-ugly-tail.gif" width="820" alt="ps aux, dd, and ssh -o explained">
+</p>
 
-## Tests
+## How it works
 
-```
-cargo test                      # fast tier: unit, snapshots, golden corpus, property tests
-INSTA_UPDATE=always cargo test  # accept changed snapshots after reviewing them
-cargo mutants -f src/matcher.rs -f src/optspec.rs   # full tier: do the tests bite?
+1. [`tree-sitter-bash`](https://github.com/tree-sitter/tree-sitter-bash)
+   parses the line. Byte ranges from the tree are the spans in the output.
+2. Each command's page is resolved like `man -w`: `$MANPATH` or
+   `$PATH`-derived roots, `$MANSECT` order, `.so` redirects followed.
+3. The groff source is parsed directly. man(7): `.SH`/`.SS` zones,
+   `.TP`/`.IP`/`.HP` and docbook or asciidoctor tagged paragraphs.
+   mdoc(7): `.Sh`/`.Ss` and `.Bl -tag` lists with `.It Fl` items. Tags
+   become option specs: spellings, argument policy, argument name.
+4. Pages are cached in SQLite (`~/.cache/exp/cache.sqlite`) with an
+   FTS5 index, keyed by file, invalidated on mtime, hash, or extractor
+   version change.
+5. The matcher walks the argument words and assigns each span a
+   paragraph, or the SYNOPSIS at low confidence when nothing matches.
+
+[DESIGN.md](DESIGN.md) records each decision and why, including the
+measured extraction health across a 21,000-page manpath.
+
+## Documentation
+
+| guide | what it answers |
+|---|---|
+| [Tutorial](docs/tutorial.md) | What does each feature look like, with a recording per section? |
+| [Design](DESIGN.md) | Why is extraction, matching, and caching shaped this way? |
+| [Demos](docs/demos/README.md) | How are the casts and GIFs regenerated? |
+| [Brand](assets/brand/README.md) | Where are the mark, hero, and palette? |
+| [Knowledge](knowledge/) | Which commands are special, and how do I add one? |
+
+## Development
+
+```console
+cargo test                                          # fast tier: unit, snapshots, golden corpus, properties
+INSTA_UPDATE=always cargo test                      # accept reviewed snapshot changes
+cargo mutants -f src/matcher.rs -f src/optspec.rs   # full tier: do the matcher tests bite?
+docs/demos/record                                   # re-record the tutorial casts and GIFs
 ```
 
 Tests never read the host manpath. `tests/fixtures/man/` holds vendored
 pages (GNU man(7) pages from coreutils, tar, rsync, grep, findutils, git,
-procps; mdoc(7) pages from OpenSSH, sudo, file). Each page keeps its
-upstream licence.
+procps, util-linux; mdoc(7) pages from OpenSSH, sudo, file). Each keeps
+its upstream licence. The golden corpus in `tests/golden/corpus.txt`
+lists `command line → (span, page, zone, option)` triples; a heuristic
+that fails it becomes a rule or a TOML entry, never an inline hack.
 
 ## Non-goals
 
 Web UI, daemon mode, fetching pages over the network, LLM integration,
 Windows.
+
+## License
+
+MIT
