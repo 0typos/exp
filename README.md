@@ -28,12 +28,6 @@ describes the version of each tool you actually have.
 
 ## At a glance
 
-| 🔍 Every token | 📖 Your pages | 🧾 Provenance |
-|---|---|---|
-| Grouped shorts, `--opt=val`, abbreviations, `--`, wrappers, subcommands, shell grammar | Resolved with `man -w` semantics, man(7) and mdoc(7) parsed from source | Page, section, zone, paragraph for every span; stable JSON |
-
-## See it work
-
 <p align="center">
   <img src="docs/demos/01-explain.gif" width="820" alt="exp explaining tar -xzvf a.tgz and sudo xargs -0 rm -f">
 </p>
@@ -41,6 +35,16 @@ describes the version of each tool you actually have.
 <p align="center">
   <sub>Grouped shorts, an option argument, and a wrapper chain. <a href="docs/tutorial.md">Follow the tutorial</a> or <a href="docs/demos/01-explain.cast">play the cast</a>.</sub>
 </p>
+
+Type a command line, get it back with every span underlined and a
+numbered footnote for each: the page, the section, and the paragraph
+that documents that token. Grouped shorts split per letter, an option
+that takes an argument shares its footnote with the argument, wrappers
+like `sudo` and `xargs` hand off to the command they run, and shell
+grammar (pipes, redirects, `$( )`, globs) is explained natively. Pages
+are resolved the way `man -w` does it and parsed from their groff
+source, so the answer describes the versions installed here, not a
+snapshot from somewhere else.
 
 ## Install
 
