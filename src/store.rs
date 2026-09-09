@@ -27,7 +27,7 @@ pub struct PageMeta {
 }
 
 /// Bump whenever extraction or tag parsing changes what gets stored.
-pub const SCHEMA_VERSION: i32 = 4;
+pub const SCHEMA_VERSION: i32 = 6;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS pages (
@@ -73,7 +73,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS paragraphs_fts USING fts5(
     zone_kind UNINDEXED,
     zone_title UNINDEXED,
     paragraph_id UNINDEXED,
-    tokenize = 'unicode61 tokenchars ''-_'''
+    tokenize = 'unicode61 tokenchars ''_'''
 );
 "#;
 
