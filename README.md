@@ -14,10 +14,12 @@
   <a href="#first-explanation">First explanation</a> ·
   <a href="#search-the-corpus">Search</a> ·
   <a href="docs/tutorial.md">Tutorial</a> ·
-  <a href="DESIGN.md">Design</a>
+  <a href="DESIGN.md">Design</a> ·
+  <a href="#status-caveats-and-what-is-still-owed">Caveats</a>
 </p>
 
 > **The man page already knows. `exp` finds the paragraph.**
+> Read [status and caveats](#status-caveats-and-what-is-still-owed) before relying on it.
 
 `exp` explains a shell command line by matching every token to the exact
 paragraph that documents it in the man pages installed on your machine.
@@ -220,6 +222,62 @@ procps, util-linux; mdoc(7) pages from OpenSSH, sudo, file). Each keeps
 its upstream licence. The golden corpus in `tests/golden/corpus.txt`
 lists `command line → (span, page, zone, option)` triples; a heuristic
 that fails it becomes a rule or a TOML entry, never an inline hack.
+
+## Status, caveats, and what is still owed
+
+This is a 0.1.0. It does what the sections above show, and the following
+is where it stops.
+
+**Limits of the approach**
+
+- Options that a page documents only in prose, with no tagged paragraph,
+  cannot be matched. Those tokens point at the SYNOPSIS and are marked
+  low confidence. On this development host that is about 150 of the
+  section 1 and 8 pages (attr, cups, devlink, clevis); `exp index --all
+  --report` shows yours.
+- Pages with no NAME section or no structure at all (some Sphinx and
+  pandoc output, stap stubs) explain the command word poorly. There is
+  no rendered-text fallback yet; measurements in DESIGN.md say the tail
+  is small, but it exists.
+- Shell builtins are explained from their paragraph in bash(1) as a
+  whole; their individual options are not matched. Commands with a real
+  page (coreutils `echo`, `test`) use that page, as explainshell does.
+- Unknown options are assumed to take no argument. That is the safer
+  failure, and it means a wrongly unmatched option can shift the meaning
+  of the word after it to low confidence.
+- The man page you have is the truth. If your page is old, wrong, or
+  from a different implementation than the binary on your PATH, the
+  explanation follows the page.
+
+**Parity with explainshell.com**
+
+The golden corpus was checked by hand against the fixture page text,
+not against explainshell.com, because the site blocks non-browser
+clients from the build host. Conventions follow explainshell where
+known (per-letter short groups, operands to the SYNOPSIS, wrapped
+commands from their own pages). A side-by-side pass is still owed and
+tracked in `tests/golden/corpus.txt`.
+
+**Platform coverage**
+
+- Linux is exercised daily. macOS runs in CI, but Apple's mdoc(7) page
+  set has not been reviewed by hand beyond the vendored OpenSSH, sudo,
+  and file pages; expect rough edges on BSD-specific macros until it
+  has.
+- No Windows.
+
+**Operational notes**
+
+- The cache fills lazily. Named tools are indexed on demand, but
+  `--all` and category members written as `git-*` only see what is
+  cached; run `exp index --all` once (about 20 seconds for 21,000 pages)
+  and the tool says so when the cache is small.
+- The recorded demos run against the vendored fixture pages so they are
+  reproducible, which is why the archive-category search in the demo
+  shows only tar.
+- The crate is published as `exp-cli` because `exp` is taken on
+  crates.io; the binary and the library are both still `exp`.
+- No release binaries yet; install from source.
 
 ## Non-goals
 

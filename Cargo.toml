@@ -1,10 +1,17 @@
 [package]
-name = "exp"
+# The crate name `exp` is taken on crates.io; the binary and library are still `exp`.
+name = "exp-cli"
 version = "0.1.0"
 edition = "2024"
 description = "Local-first explainshell: explain a shell command line from installed man pages"
 license = "MIT"
 rust-version = "1.85"
+repository = "https://github.com/0typos/exp"
+homepage = "https://github.com/0typos/exp"
+readme = "README.md"
+keywords = ["man", "shell", "cli", "explainshell", "documentation"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["docs/demos/*.gif", "docs/demos/*.cast", "tests/fixtures/*"]
 
 [lib]
 name = "exp"
