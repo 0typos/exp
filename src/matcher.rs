@@ -931,6 +931,172 @@ mod tests {
     }
 
     #[test]
+    fn knowledge_overrides_change_the_argument_policy() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Options,
+                "OPTIONS",
+                vec![opt("-n, --num", ArgPolicy::None)],
+            )],
+        };
+        let r = run(&page, "t", "-n 5");
+        assert_eq!(
+            r.matches[1].kind,
+            MatchKind::Operand,
+            "without an override -n takes nothing"
+        );
+        let toml =
+            "[[overrides]]\ncommand = \"t\"\noption = \"--num\"\narg_policy = \"required\"\n";
+        let r = run_with(&page, "t", "-n 5", toml);
+        assert_eq!(
+            r.matches[1].kind,
+            MatchKind::OptionArg,
+            "the override makes 5 the argument of -n"
+        );
+        let r = run_with(
+            &page,
+            "t",
+            "-n 5",
+            "[[overrides]]\ncommand = \"other\"\noption = \"--num\"\narg_policy = \"required\"\n",
+        );
+        assert_eq!(
+            r.matches[1].kind,
+            MatchKind::Operand,
+            "overrides are per command"
+        );
+    }
+
+    #[test]
+    fn subcommand_zone_indexes_multi_letter_tags_with_dashes() {
+        let page = Page {
+            name: "ctl".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Commands,
+                "COMMANDS",
+                vec![
+                    Paragraph {
+                        tag: Some("daemon-reload".into()),
+                        text: "reload".into(),
+                        option: None,
+                    },
+                    Paragraph {
+                        tag: Some("start PATTERN...".into()),
+                        text: "start".into(),
+                        option: None,
+                    },
+                    Paragraph {
+                        tag: Some("a/b".into()),
+                        text: "not a word".into(),
+                        option: None,
+                    },
+                ],
+            )],
+        };
+        let toml = "[commands.ctl]\nsubcommand_zone = \"commands\"\n";
+        let r = run_with(&page, "ctl", "daemon-reload", toml);
+        assert_eq!(
+            (r.matches[0].kind, r.matches[0].target),
+            (MatchKind::Subcommand, Some(ParaRef { zone: 0, para: 0 }))
+        );
+        let r = run_with(&page, "ctl", "start", toml);
+        assert_eq!(r.matches[0].kind, MatchKind::Subcommand);
+        let r = run_with(&page, "ctl", "a/b", toml);
+        assert_eq!(
+            r.matches[0].kind,
+            MatchKind::Operand,
+            "tags with punctuation are not subcommands"
+        );
+        let r = run_with(
+            &page,
+            "ctl",
+            "start",
+            "[commands.ctl]\nbare_shorts = true\n",
+        );
+        assert_eq!(
+            r.matches[0].kind,
+            MatchKind::Operand,
+            "bare_shorts alone only indexes single letters"
+        );
+    }
+
+    #[test]
+    fn tag_lookup_prefers_exact_case_and_keeps_the_first_loose_match() {
+        let tagged = |t: &str| Paragraph {
+            tag: Some(t.into()),
+            text: t.into(),
+            option: None,
+        };
+        let page = Page {
+            name: "cfg".into(),
+            section: "5".into(),
+            zones: vec![zone(
+                ZoneKind::Description,
+                "DESCRIPTION",
+                vec![tagged("port"), tagged("PORT"), tagged("Port")],
+            )],
+        };
+        assert_eq!(
+            find_tag_any(&page, "Port"),
+            Some(ParaRef { zone: 0, para: 2 }),
+            "exact case wins"
+        );
+        assert_eq!(
+            find_tag_any(&page, "pOrT"),
+            Some(ParaRef { zone: 0, para: 0 }),
+            "first loose match otherwise"
+        );
+        assert_eq!(find_tag_any(&page, "user"), None);
+    }
+
+    #[test]
+    fn key_lookups_skip_empty_and_punctuated_keys() {
+        let page = Page {
+            name: "ssh".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Options,
+                "OPTIONS",
+                vec![opt("-o option", ArgPolicy::Required)],
+            )],
+        };
+        let toml = "[commands.ssh]\narg_lookups = [{ option = \"-o\", page = \"ssh_config\" }]\n";
+        let r = run_with(&page, "ssh", "-o =x -o a/b=1 -o Port=22", toml);
+        let keys: Vec<&str> = r.key_lookups.iter().map(|k| k.key.as_str()).collect();
+        assert_eq!(keys, ["Port"]);
+    }
+
+    #[test]
+    fn end_of_options_is_matched_once_and_turns_the_rest_into_operands() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![
+                zone(ZoneKind::Synopsis, "SYNOPSIS", vec![prose("t [-a] FILE")]),
+                zone(
+                    ZoneKind::Options,
+                    "OPTIONS",
+                    vec![opt("-a", ArgPolicy::None)],
+                ),
+            ],
+        };
+        let r = run(&page, "t", "-a -- -a -");
+        let kinds: Vec<MatchKind> = r.matches.iter().map(|m| m.kind).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                MatchKind::Option,
+                MatchKind::EndOfOptions,
+                MatchKind::Operand,
+                MatchKind::Operand
+            ],
+            "one match per word; after `--` even `-a` and `-` are operands"
+        );
+    }
+
+    #[test]
     fn wrapper_consumes_its_own_operands_before_the_command_starts() {
         let page = Page {
             name: "timeout".into(),
