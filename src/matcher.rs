@@ -71,6 +71,8 @@ pub struct KeyLookup {
 struct Loc {
     r: ParaRef,
     spec: OptSpec,
+    /// The argument policy came from enrichment, not from the page.
+    enriched: bool,
 }
 
 struct Index {
@@ -111,10 +113,12 @@ impl Index {
                         }
                     }
                     // Enrichment (fish completions) only fills in a missing argument.
+                    let mut enriched = false;
                     if spec.arg_policy == ArgPolicy::None {
                         for o in enrichment {
                             if spec.spellings().any(|s| s == o.option) {
                                 spec.arg_policy = o.arg_policy;
+                                enriched = true;
                             }
                         }
                     }
@@ -133,7 +137,7 @@ impl Index {
                             page,
                         );
                     }
-                    idx.locs.push(Loc { r, spec });
+                    idx.locs.push(Loc { r, spec, enriched });
                     continue;
                 }
                 let Some(tag) = &para.tag else {
@@ -157,6 +161,7 @@ impl Index {
                 let loc_id = idx.locs.len();
                 idx.locs.push(Loc {
                     r,
+                    enriched: false,
                     spec: OptSpec {
                         shorts: Vec::new(),
                         longs: vec![word.to_string()],
@@ -643,6 +648,16 @@ impl Matcher<'_> {
             let policy = self.idx.locs[l].spec.arg_policy;
             self.push(span, MatchKind::Option, Some(r), base_conf);
             let rest_len = letters.len() - k - 1;
+            // The page documents no argument and the rest are all options:
+            // `arp -an` is `-a -n`, whatever the fish completion claims.
+            if self.idx.locs[l].enriched
+                && rest_len > 0
+                && letters[k + 1..]
+                    .iter()
+                    .all(|c| self.idx.shorts.contains_key(c))
+            {
+                continue;
+            }
             match policy {
                 ArgPolicy::Required | ArgPolicy::Optional if rest_len > 0 => {
                     let rest_span = if per_char {
@@ -931,6 +946,39 @@ mod tests {
             ]
         );
         assert!(r.key_lookups.iter().all(|k| k.page == "ssh_config"));
+    }
+
+    #[test]
+    fn enriched_argument_does_not_swallow_a_cluster_of_known_options() {
+        let page = Page {
+            name: "t".into(),
+            section: "1".into(),
+            zones: vec![zone(
+                ZoneKind::Options,
+                "OPTIONS",
+                vec![opt("-a", ArgPolicy::None), opt("-n", ArgPolicy::None)],
+            )],
+        };
+        let enrichment = [Override {
+            command: "t".into(),
+            option: "-a".into(),
+            arg_policy: ArgPolicy::Required,
+        }];
+        let kinds = |input: &str| -> Vec<MatchKind> {
+            let knowledge = Knowledge::builtin().expect("knowledge");
+            match_args(input, &page, "t", &words(input), &knowledge, &enrichment)
+                .matches
+                .iter()
+                .map(|m| m.kind)
+                .collect()
+        };
+        assert_eq!(kinds("-an"), [MatchKind::Option, MatchKind::Option]);
+        assert_eq!(
+            kinds("-ax"),
+            [MatchKind::Option, MatchKind::OptionArg],
+            "x is no option, so it is the argument"
+        );
+        assert_eq!(kinds("-a h"), [MatchKind::Option, MatchKind::OptionArg]);
     }
 
     #[test]
