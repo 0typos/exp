@@ -1,6 +1,6 @@
 //! Output formats over a fixture explanation. Tier: fast.
 
-mod common;
+use crate::common;
 
 use exp::render::{Format, render};
 

@@ -1,5 +1,5 @@
 ---
-source: tests/acceptance.rs
+source: tests/it/acceptance.rs
 description: git log --oneline | head -n 5 > out.txt
 ---
 {

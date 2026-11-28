@@ -1,6 +1,6 @@
 //! `exp search` over pages indexed from the fixtures. Tier: fast.
 
-mod common;
+use crate::common;
 
 use exp::explain::Explainer;
 use exp::search::{Hit, Scope, ZoneFilter, search};

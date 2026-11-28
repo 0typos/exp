@@ -3,7 +3,7 @@
 //! by hand against explainshell.com on 2026-09-08; change them only when
 //! the matcher intentionally changes what a span points at.
 
-mod common;
+use crate::common;
 
 use insta::assert_json_snapshot;
 

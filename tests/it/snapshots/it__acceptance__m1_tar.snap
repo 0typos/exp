@@ -1,5 +1,5 @@
 ---
-source: tests/acceptance.rs
+source: tests/it/acceptance.rs
 description: tar -xzvf a.tgz
 ---
 {

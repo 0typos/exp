@@ -5,7 +5,7 @@
 //! the matcher regressed or a heuristic needs to become a rule or a TOML
 //! special case; never an inline hack.
 
-mod common;
+use crate::common;
 
 use exp::explain::{Explanation, Source};
 

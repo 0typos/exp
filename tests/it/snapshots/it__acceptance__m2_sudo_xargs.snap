@@ -1,5 +1,5 @@
 ---
-source: tests/acceptance.rs
+source: tests/it/acceptance.rs
 description: sudo xargs -0 rm -f < list.txt
 ---
 {
